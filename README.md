@@ -4,17 +4,18 @@ Agenda japonesa para imprimir, no espírito de um Hobonichi Original / Kinbor: p
 
 Repositório público: [github.com/licensed/techo-print](https://github.com/licensed/techo-print)
 
-O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm), 406 páginas. A pasta `public/` tem o mesmo PDF e uma página para revisar e baixar. O PDF também é gerado automaticamente no GitHub Actions a cada alteração no código.
+O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm), 508 páginas. A pasta `public/` tem o mesmo PDF e uma página para revisar e baixar. O PDF também é gerado automaticamente no GitHub Actions a cada alteração no código.
 
 ## O que tem dentro
 
-1. Capa
-2. Visão do ano (2 páginas, seis meses em cada)
-3. Horário semanal (4 páginas) — colunas de segunda a domingo, 24 h nas linhas
-4. Mensal — **2 páginas = 1 mês**, cada folha com o quadradinho do calendário e os dias da semana (D S T Q Q S S)
-5. Diário — **um dia, uma página**, horas **1, 2, 3 … 23, 00** no início das linhas
-6. 10 páginas de notas em malha quadriculada
-7. Marcador de mês na borda direita: o mês atual em cor escura, os outros em pastel
+1. Capa (nome personalizável; padrão **Techō**)
+2. Visão do ano — **1 página**, 3 meses por linha
+3. Página pessoal (“este caderno pertence a”)
+4. Horário semanal — **uma semana em duas páginas**, no estilo Hobonichi: dias na esquerda, malha quadriculada e mini calendário na direita
+5. Mensal — **2 páginas = 1 mês**, cada folha com o quadradinho do calendário e os dias da semana
+6. Diário — **um dia, uma página**, horas **1, 2, 3 … 23, 00**
+7. 10 páginas de notas em malha quadriculada
+8. Marcador de mês na borda direita: o mês atual em cor escura, os outros em pastel
 
 ## Como imprimir
 
@@ -25,11 +26,16 @@ O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 14
 
 Se a impressora só tiver A4, imprima 4 páginas por folha, corte no A6 e empilhe na ordem.
 
-## Gerar outro ano
+## Gerar o PDF
 
 ```bash
 pip install -r requirements.txt
-python3 gerar_techo.py 2028
+
+# capa padrão: Techō
+python3 gerar_techo.py 2027
+
+# capa com o seu nome
+python3 gerar_techo.py 2027 --nome "Maria"
 ```
 
-Isso cria `techo-2028-A6.pdf` na mesma pasta.
+Isso cria `techo-2027-A6.pdf` na pasta do projeto (e uma cópia em `public/`).

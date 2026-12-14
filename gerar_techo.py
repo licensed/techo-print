@@ -3,9 +3,10 @@
 
 from __future__ import annotations
 
+import argparse
 import calendar
-import sys
-from datetime import date
+import shutil
+from datetime import date, timedelta
 from pathlib import Path
 
 from reportlab.lib.colors import Color, HexColor, white
@@ -18,15 +19,17 @@ YEAR = 2027
 PAGE_W = 105 * mm
 PAGE_H = 148 * mm
 
-LEFT = 7.2 * mm
-RIGHT = 8.8 * mm  # espaço das abas
-TOP = 6.5 * mm
-BOTTOM = 5.5 * mm
+LEFT = 4.6 * mm
+RIGHT = 5.8 * mm  # espaço das abas
+TOP = 4.2 * mm
+BOTTOM = 3.8 * mm
 
-TAB_W = 4.4 * mm
-TAB_H = 9.6 * mm
-TAB_GAP = 0.45 * mm
-TAB_TOP = PAGE_H - 16 * mm
+TAB_W = 4.2 * mm
+TAB_H = 10.2 * mm
+TAB_GAP = 0.35 * mm
+TAB_TOP = PAGE_H - 11 * mm
+DEFAULT_TITLE = "Techō"
+SUNDAY_RED = HexColor("#B45A5A")
 
 PAPER = HexColor("#F6F0E8")
 INK = HexColor("#3A3531")
@@ -80,6 +83,8 @@ WEEKDAYS_FULL = [
 ]
 WEEKDAYS_JP = ["日", "月", "火", "水", "木", "金", "土"]
 WEEKDAYS_MON_FULL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+WEEKDAYS_MON_SHORT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
+WEEKDAYS_JP_MON = ["月", "火", "水", "木", "金", "土", "日"]  # segunda → domingo
 HOURS = list(range(1, 24)) + [0]  # 1 … 23, 00
 
 FONT_CANDIDATES = {
@@ -157,13 +162,29 @@ def hour_label(hour: int) -> str:
     return "00" if hour == 0 else str(hour)
 
 
+def weeks_of_year(year: int) -> list[list[date]]:
+    """Semanas de segunda a domingo que tocam o ano."""
+    jan1 = date(year, 1, 1)
+    start = jan1 - timedelta(days=jan1.weekday())  # segunda
+    dec31 = date(year, 12, 31)
+    weeks: list[list[date]] = []
+    cur = start
+    while cur <= dec31:
+        week = [cur + timedelta(days=i) for i in range(7)]
+        if any(d.year == year for d in week):
+            weeks.append(week)
+        cur += timedelta(days=7)
+    return weeks
+
+
 class Techo:
-    def __init__(self, path: Path, year: int = YEAR) -> None:
+    def __init__(self, path: Path, year: int = YEAR, title: str = DEFAULT_TITLE) -> None:
         self.year = year
+        self.title = (title or DEFAULT_TITLE).strip() or DEFAULT_TITLE
         self.path = path
         self.c = canvas.Canvas(str(path), pagesize=(PAGE_W, PAGE_H))
-        self.c.setTitle(f"Techō {year}")
-        self.c.setAuthor("Techō")
+        self.c.setTitle(f"{self.title} {year}")
+        self.c.setAuthor(self.title)
         self.c.setSubject(f"Agenda A6 · {year}")
 
     def save(self) -> None:
@@ -204,52 +225,81 @@ class Techo:
         month: int,
         size: float = 28 * mm,
         highlight: int | None = None,
+        highlight_days: set[int] | None = None,
+        compact: bool = False,
     ) -> float:
         """Desenha um quadradinho com o mês. y_top é a borda superior. Devolve a altura."""
         weeks = month_weeks(year, month + 1)
         while len(weeks) < 6:
             weeks.append([None] * 7)
         cell = size / 7.0
-        header_h = 4.2 * mm
-        height = header_h + cell * len(weeks) + 2.2 * mm
+        header_h = 3.4 * mm if compact else 4.0 * mm
+        pad = 1.2 * mm if compact else 1.8 * mm
+        height = header_h + cell * len(weeks) + pad
         y = y_top - height
         accent = MONTH_PASTELS[month]
+        marks = highlight_days or ({highlight} if highlight else set())
 
         self.c.setStrokeColor(hex_color(accent, 0.95))
-        self.c.setLineWidth(0.7)
+        self.c.setLineWidth(0.55)
         self.c.setFillColor(white)
-        self.c.roundRect(x, y, size, height, 1.1 * mm, fill=1, stroke=1)
+        self.c.roundRect(x, y, size, height, 0.8 * mm, fill=1, stroke=1)
 
-        # faixa de cabeçalho
         self.c.setFillColor(hex_color(accent, 0.45))
-        self.c.roundRect(x, y_top - header_h, size, header_h, 1.1 * mm, fill=1, stroke=0)
-        self.c.rect(x, y_top - header_h, size, 1.1 * mm, fill=1, stroke=0)
+        self.c.roundRect(x, y_top - header_h, size, header_h, 0.8 * mm, fill=1, stroke=0)
+        self.c.rect(x, y_top - header_h, size, 0.8 * mm, fill=1, stroke=0)
 
         self.c.setFillColor(INK)
-        self.c.setFont("Sans-Bold", 4.0)
+        self.c.setFont("Sans-Bold", 3.4 if compact else 3.9)
         for i, wd in enumerate(WEEKDAYS_PT_SUN):
-            self.c.drawCentredString(x + (i + 0.5) * cell, y_top - 3.15 * mm, wd)
+            self.c.drawCentredString(x + (i + 0.5) * cell, y_top - 2.6 * mm if compact else y_top - 3.0 * mm, wd)
 
-        self.c.setFont("Sans", 4.4)
+        day_size = 3.6 if compact else 4.2
+        self.c.setFont("Sans", day_size)
         for r, week in enumerate(weeks):
             for col, day in enumerate(week):
                 if not day:
                     continue
                 cx = x + (col + 0.5) * cell
                 cy = y_top - header_h - (r + 0.72) * cell
-                if highlight == day:
+                if day in marks:
                     self.c.setFillColor(TAB_DARK)
-                    self.c.circle(cx, cy + 1.15 * mm, cell * 0.36, fill=1, stroke=0)
+                    self.c.circle(cx, cy + 1.05 * mm, cell * 0.34, fill=1, stroke=0)
                     self.c.setFillColor(PAPER)
-                    self.c.setFont("Sans-Bold", 4.4)
+                    self.c.setFont("Sans-Bold", day_size)
                     self.c.drawCentredString(cx, cy, str(day))
                     self.c.setFillColor(INK)
-                    self.c.setFont("Sans", 4.4)
+                    self.c.setFont("Sans", day_size)
                 else:
-                    # domingo em tom um pouco mais suave
-                    self.c.setFillColor(INK_SOFT if col == 0 else INK)
+                    self.c.setFillColor(SUNDAY_RED if col == 0 else INK)
                     self.c.drawCentredString(cx, cy, str(day))
         return height
+
+    def draw_graph(self, x: float, y: float, w: float, h: float, step: float = 3.4 * mm, accent: str | None = None) -> None:
+        tone = hex_color(accent or MONTH_PASTELS[2], 0.42)
+        strong = hex_color(accent or MONTH_PASTELS[5], 0.55)
+        n_cols = max(1, round(w / step))
+        n_rows = max(1, round(h / step))
+        step_x = w / n_cols
+        step_y = h / n_rows
+        for row in range(n_rows + 1):
+            yy = y + h - row * step_y
+            self.c.setStrokeColor(strong if row % 5 == 0 else tone)
+            self.c.setLineWidth(0.28 if row % 5 == 0 else 0.15)
+            self.c.line(x, yy, x + w, yy)
+        for col in range(n_cols + 1):
+            xx = x + col * step_x
+            self.c.setStrokeColor(strong if col % 5 == 0 else tone)
+            self.c.setLineWidth(0.28 if col % 5 == 0 else 0.15)
+            self.c.line(xx, y, xx, y + h)
+
+    def fit_title_size(self, text: str, max_width: float, max_size: float = 28, min_size: float = 11) -> float:
+        size = max_size
+        while size > min_size:
+            if self.c.stringWidth(text, "Serif-Bold", size) <= max_width:
+                return size
+            size -= 0.5
+        return min_size
 
     def draw_seigaiha(self) -> None:
         self.c.saveState()
@@ -286,8 +336,9 @@ class Techo:
         self.c.drawCentredString(PAGE_W / 2, 104 * mm, "手帳")
 
         self.c.setFillColor(INK)
-        self.c.setFont("Serif-Bold", 28)
-        self.c.drawCentredString(PAGE_W / 2, 88 * mm, "Techō")
+        title_size = self.fit_title_size(self.title, PAGE_W - 36 * mm, max_size=28, min_size=12)
+        self.c.setFont("Serif-Bold", title_size)
+        self.c.drawCentredString(PAGE_W / 2, 88 * mm, self.title)
 
         self.c.setStrokeColor(hex_color(MONTH_PASTELS[5], 0.9))
         self.c.setLineWidth(0.6)
@@ -309,113 +360,191 @@ class Techo:
         self.new_page()
 
     def year_overview(self) -> None:
-        """Duas páginas: 6 meses em cada, calendários com dias da semana."""
-        for half, months in enumerate((range(0, 6), range(6, 12))):
-            self.paint_paper(MONTH_PASTELS[0] if half == 0 else MONTH_PASTELS[6])
-            self.c.setFillColor(INK)
-            self.c.setFont("Serif-Bold", 13)
-            self.c.drawString(LEFT, PAGE_H - 12 * mm, str(self.year))
-            self.c.setFillColor(INK_SOFT)
-            self.c.setFont("Serif-Italic", 7)
-            label = "janeiro — junho" if half == 0 else "julho — dezembro"
-            self.c.drawRightString(PAGE_W - RIGHT, PAGE_H - 11.5 * mm, label)
-
-            self.c.setStrokeColor(RULE)
-            self.c.setLineWidth(0.4)
-            self.c.line(LEFT, PAGE_H - 14 * mm, PAGE_W - RIGHT, PAGE_H - 14 * mm)
-
-            grid_top = PAGE_H - 18 * mm
-            cell_w = (PAGE_W - LEFT - RIGHT) / 2
-            cell_h = (grid_top - BOTTOM - 2 * mm) / 3
-            for i, month in enumerate(months):
-                col = i % 2
-                row = i // 2
-                x = LEFT + col * cell_w
-                y_top = grid_top - row * cell_h
-                self.c.setFillColor(INK)
-                self.c.setFont("Serif-Bold", 8)
-                self.c.drawString(x + 1.2 * mm, y_top - 4.2 * mm, MONTHS_PT[month])
-                name_w = self.c.stringWidth(MONTHS_PT[month], "Serif-Bold", 8)
-                self.c.setFont("JP", 6.2)
-                self.c.setFillColor(INK_SOFT)
-                self.c.drawString(x + 1.2 * mm + name_w + 1.6 * mm, y_top - 4.05 * mm, MONTHS_JP[month])
-                self.mini_calendar(
-                    x + 1.2 * mm,
-                    y_top - 6.2 * mm,
-                    self.year,
-                    month,
-                    size=27.5 * mm,
-                )
-            self.new_page()
-
-    def weekly_timetable(self, index: int, total: int = 4) -> None:
-        accent = MONTH_PASTELS[index % 12]
-        self.paint_paper(accent)
+        """Uma página: 3 meses por linha, 12 meses no ano."""
+        self.paint_paper(MONTH_PASTELS[5])
         self.c.setFillColor(INK)
-        self.c.setFont("Serif-Bold", 11)
-        self.c.drawString(LEFT, PAGE_H - 12 * mm, "Horário semanal")
+        self.c.setFont("Serif-Bold", 12)
+        self.c.drawString(LEFT, PAGE_H - TOP - 4.2 * mm, str(self.year))
         self.c.setFillColor(INK_SOFT)
-        self.c.setFont("Sans", 6)
-        self.c.drawRightString(PAGE_W - RIGHT, PAGE_H - 11.2 * mm, f"{index + 1} / {total}")
-
-        # linha para nomear o quadro (trabalho, aulas…)
-        self.c.setFont("Serif-Italic", 7)
-        self.c.setFillColor(INK_FAINT)
-        self.c.drawString(LEFT, PAGE_H - 17.2 * mm, "nome")
-        self.c.setStrokeColor(RULE)
-        self.c.setLineWidth(0.4)
-        self.c.line(LEFT + 10 * mm, PAGE_H - 17 * mm, PAGE_W - RIGHT, PAGE_H - 17 * mm)
-
-        table_top = PAGE_H - 20.5 * mm
-        table_bot = BOTTOM + 2 * mm
-        table_left = LEFT
-        table_right = PAGE_W - RIGHT
-        hour_w = 7.2 * mm
-        cols = 7
-        col_w = (table_right - table_left - hour_w) / cols
-        header_h = 6.2 * mm
-        rows = 24
-        row_h = (table_top - table_bot - header_h) / rows
-
-        # cabeçalho dos dias
-        self.c.setFillColor(hex_color(accent, 0.5))
-        self.c.rect(table_left, table_top - header_h, table_right - table_left, header_h, fill=1, stroke=0)
-        self.c.setFillColor(INK)
-        self.c.setFont("Sans-Bold", 5.4)
-        self.c.drawCentredString(table_left + hour_w / 2, table_top - 4.3 * mm, "h")
-        for i, name in enumerate(WEEKDAYS_MON_FULL):
-            self.c.drawCentredString(table_left + hour_w + (i + 0.5) * col_w, table_top - 4.3 * mm, name)
-
-        self.c.setStrokeColor(RULE)
-        self.c.setLineWidth(0.25)
-        for r, hour in enumerate(HOURS):
-            y = table_top - header_h - (r + 1) * row_h
-            # faixa suave a cada 6 horas
-            if hour in (6, 12, 18, 0):
-                self.c.setFillColor(hex_color(accent, 0.12))
-                self.c.rect(table_left, y, table_right - table_left, row_h, fill=1, stroke=0)
-            self.c.setFillColor(INK_SOFT)
-            self.c.setFont("Sans", 5)
-            self.c.drawCentredString(table_left + hour_w / 2, y + row_h / 2 - 1.3 * mm, hour_label(hour))
-            self.c.setStrokeColor(RULE_SOFT if hour not in (6, 12, 18, 0) else RULE)
-            self.c.setLineWidth(0.3 if hour not in (12, 0) else 0.55)
-            self.c.line(table_left, y, table_right, y)
-
-        # grades verticais
+        self.c.setFont("Serif-Italic", 6.5)
+        self.c.drawRightString(PAGE_W - RIGHT, PAGE_H - TOP - 3.8 * mm, "janeiro — dezembro")
         self.c.setStrokeColor(RULE)
         self.c.setLineWidth(0.35)
-        self.c.line(table_left, table_bot, table_left, table_top)
-        self.c.line(table_left + hour_w, table_bot, table_left + hour_w, table_top)
-        self.c.line(table_right, table_bot, table_right, table_top)
-        self.c.line(table_left, table_top, table_right, table_top)
-        for i in range(1, cols):
-            x = table_left + hour_w + i * col_w
-            self.c.setStrokeColor(RULE_SOFT)
-            self.c.setLineWidth(0.25)
-            self.c.line(x, table_bot, x, table_top - header_h)
-            self.c.setStrokeColor(RULE)
-            self.c.line(x, table_top - header_h, x, table_top)
+        self.c.line(LEFT, PAGE_H - TOP - 6.2 * mm, PAGE_W - RIGHT, PAGE_H - TOP - 6.2 * mm)
 
+        grid_top = PAGE_H - TOP - 7.4 * mm
+        grid_bot = BOTTOM
+        cell_w = (PAGE_W - LEFT - RIGHT) / 3
+        cell_h = (grid_top - grid_bot) / 4
+        cal_size = min(29.2 * mm, cell_w - 1.6 * mm)
+        for month in range(12):
+            col = month % 3
+            row = month // 3
+            x = LEFT + col * cell_w
+            y_top = grid_top - row * cell_h
+            self.c.setFillColor(INK)
+            self.c.setFont("Serif-Bold", 6.2)
+            self.c.drawString(x + 0.4 * mm, y_top - 3.6 * mm, MONTHS_PT[month])
+            name_w = self.c.stringWidth(MONTHS_PT[month], "Serif-Bold", 6.2)
+            self.c.setFont("JP", 5.4)
+            self.c.setFillColor(INK_SOFT)
+            self.c.drawString(x + 0.4 * mm + name_w + 1.0 * mm, y_top - 3.45 * mm, MONTHS_JP[month])
+            self.mini_calendar(
+                x + 0.4 * mm,
+                y_top - 4.6 * mm,
+                self.year,
+                month,
+                size=cal_size,
+                compact=True,
+            )
+        self.new_page()
+
+    def personal_page(self) -> None:
+        """Página ímpar após o ano, para o nome e para o horário semanal começar em dupla."""
+        self.paint_paper(MONTH_PASTELS[0])
+        self.c.setFillColor(INK_SOFT)
+        self.c.setFont("Serif-Italic", 8)
+        self.c.drawCentredString(PAGE_W / 2, PAGE_H - 38 * mm, "este caderno pertence a")
+        self.c.setFillColor(INK)
+        size = self.fit_title_size(self.title, PAGE_W - 24 * mm, max_size=22, min_size=11)
+        self.c.setFont("Serif-Bold", size)
+        self.c.drawCentredString(PAGE_W / 2, PAGE_H - 52 * mm, self.title)
+        self.c.setStrokeColor(RULE)
+        self.c.setLineWidth(0.45)
+        self.c.line(18 * mm, PAGE_H - 56 * mm, PAGE_W - 18 * mm, PAGE_H - 56 * mm)
+
+        self.c.setFillColor(INK_SOFT)
+        self.c.setFont("Sans", 7)
+        self.c.drawString(LEFT + 4 * mm, PAGE_H - 72 * mm, "ano")
+        self.c.setFillColor(INK)
+        self.c.setFont("Serif", 11)
+        self.c.drawString(LEFT + 16 * mm, PAGE_H - 72.4 * mm, str(self.year))
+
+        fields = ["telefone", "e-mail", "em caso de perda"]
+        y = PAGE_H - 86 * mm
+        for label in fields:
+            self.c.setFillColor(INK_FAINT)
+            self.c.setFont("Sans", 6)
+            self.c.drawString(LEFT + 4 * mm, y, label)
+            self.c.setStrokeColor(RULE)
+            self.c.setLineWidth(0.35)
+            self.c.line(LEFT + 4 * mm, y - 2.2 * mm, PAGE_W - RIGHT, y - 2.2 * mm)
+            y -= 12 * mm
+
+        self.c.setFillColor(INK_FAINT)
+        self.c.setFont("JP", 7)
+        self.c.drawCentredString(PAGE_W / 2, 16 * mm, "日々是好日")
+        self.new_page()
+
+    def weekly_spread(self, week: list[date], week_index: int, total: int) -> None:
+        in_year = [d for d in week if d.year == self.year]
+        primary = in_year[0] if in_year else week[0]
+        month = primary.month - 1
+        self.weekly_left(week, week_index, total, month)
+        self.weekly_right(week, month)
+
+    def weekly_left(
+        self,
+        week: list[date],
+        week_index: int,
+        total: int,
+        month: int,
+    ) -> None:
+        accent = MONTH_PASTELS[month]
+        self.paint_paper(accent)
+        self.draw_tabs(month)
+        content_right = PAGE_W - RIGHT
+        month_label = MONTHS_PT[month]
+
+        self.c.setFillColor(INK)
+        self.c.setFont("Serif-Bold", 11)
+        self.c.drawString(LEFT, PAGE_H - TOP - 4.0 * mm, f"{month + 1}")
+        self.c.setFont("Sans", 6.5)
+        self.c.setFillColor(INK_SOFT)
+        self.c.drawString(LEFT + 7.2 * mm, PAGE_H - TOP - 3.6 * mm, month_label.upper())
+        self.c.setFont("JP", 6)
+        self.c.drawString(LEFT + 7.2 * mm, PAGE_H - TOP - 7.0 * mm, f"{MONTHS_JP[month]}  ·  {self.year}")
+        self.c.setFillColor(INK)
+        self.c.setFont("Sans-Bold", 6)
+        self.c.drawRightString(content_right, PAGE_H - TOP - 3.6 * mm, f"{week_index + 1}ª SEMANA")
+        self.c.setFillColor(INK_FAINT)
+        self.c.setFont("Sans", 5)
+        self.c.drawRightString(content_right, PAGE_H - TOP - 7.0 * mm, f"{week_index + 1} / {total}")
+
+        header_bottom = PAGE_H - TOP - 9.0 * mm
+        self.c.setStrokeColor(hex_color(accent, 0.9))
+        self.c.setLineWidth(0.45)
+        self.c.line(LEFT, header_bottom, content_right, header_bottom)
+
+        band_top = header_bottom - 0.6 * mm
+        band_bot = BOTTOM
+        row_h = (band_top - band_bot) / 7
+        label_w = 14.2 * mm
+
+        for i, d in enumerate(week):
+            y_top = band_top - i * row_h
+            y_bot = y_top - row_h
+            is_sun = d.weekday() == 6
+            ink = SUNDAY_RED if is_sun else INK
+            outside = d.year != self.year
+
+            if is_sun:
+                self.c.setFillColor(hex_color(accent, 0.16))
+                self.c.rect(LEFT, y_bot, content_right - LEFT, row_h, fill=1, stroke=0)
+
+            self.c.setFillColor(ink if not outside else INK_FAINT)
+            self.c.setFont("Serif-Bold", 13)
+            self.c.drawString(LEFT + 0.4 * mm, y_top - 6.6 * mm, str(d.day))
+            self.c.setFont("JP", 6.2)
+            self.c.drawString(LEFT + 0.6 * mm, y_top - 11.2 * mm, WEEKDAYS_JP_MON[i])
+            self.c.setFont("Sans", 5)
+            self.c.setFillColor(ink if not outside else INK_FAINT)
+            self.c.drawString(LEFT + 5.4 * mm, y_top - 10.9 * mm, WEEKDAYS_MON_SHORT[i])
+
+            # círculo para marcar o dia
+            self.c.setStrokeColor(ink if not outside else INK_FAINT)
+            self.c.setLineWidth(0.4)
+            self.c.circle(LEFT + 11.6 * mm, y_top - 8.4 * mm, 1.35 * mm, stroke=1, fill=0)
+
+            grid_x = LEFT + label_w
+            grid_w = content_right - grid_x
+            grid_h = row_h - 0.35 * mm
+            self.draw_graph(grid_x, y_bot + 0.15 * mm, grid_w, grid_h, step=3.15 * mm, accent=accent)
+
+            self.c.setStrokeColor(RULE)
+            self.c.setLineWidth(0.35)
+            self.c.line(LEFT, y_bot, content_right, y_bot)
+            self.c.setStrokeColor(hex_color(accent, 0.55))
+            self.c.setLineWidth(0.3)
+            self.c.line(LEFT + label_w, y_bot, LEFT + label_w, y_top)
+
+        self.new_page()
+
+    def weekly_right(self, week: list[date], month: int) -> None:
+        accent = MONTH_PASTELS[month]
+        self.paint_paper(accent)
+        self.draw_tabs(month)
+        content_right = PAGE_W - RIGHT
+        self.draw_graph(
+            LEFT,
+            BOTTOM,
+            content_right - LEFT,
+            PAGE_H - TOP - BOTTOM,
+            step=3.4 * mm,
+            accent=accent,
+        )
+
+        cal_size = 28.5 * mm
+        days_here = {d.day for d in week if d.month == month + 1 and d.year == self.year}
+        self.mini_calendar(
+            content_right - cal_size,
+            BOTTOM + 29.5 * mm,
+            self.year,
+            month,
+            size=cal_size,
+            highlight_days=days_here,
+            compact=True,
+        )
         self.new_page()
 
     def monthly_page(self, month: int, side: str) -> None:
@@ -434,7 +563,7 @@ class Techo:
         header_top = PAGE_H - TOP
 
         # quadradinho inicial — calendário do mês com dias da semana
-        mini_size = 29.5 * mm
+        mini_size = 32 * mm
         mini_h = self.mini_calendar(LEFT, header_top, self.year, month, size=mini_size)
 
         # título ao lado do quadradinho
@@ -525,7 +654,7 @@ class Techo:
         self.c.drawString(LEFT + 16 * mm, PAGE_H - TOP - 15.4 * mm, f"{MONTHS_JP[month]}  ·  {self.year}")
 
         # mini calendário do mês no canto, destacando o dia
-        mini_size = 22.5 * mm
+        mini_size = 24.5 * mm
         mini_h = self.mini_calendar(
             content_right - mini_size,
             PAGE_H - TOP,
@@ -566,15 +695,15 @@ class Techo:
         self.paint_paper(accent)
         self.c.setFillColor(INK)
         self.c.setFont("Serif-Bold", 9)
-        self.c.drawString(LEFT, PAGE_H - 10.5 * mm, "Notas")
+        self.c.drawString(LEFT, PAGE_H - TOP - 4.0 * mm, "Notas")
         self.c.setFillColor(INK_SOFT)
         self.c.setFont("Sans", 6)
-        self.c.drawRightString(PAGE_W - 6 * mm, PAGE_H - 10 * mm, f"{index + 1} / {total}")
+        self.c.drawRightString(PAGE_W - 4.2 * mm, PAGE_H - TOP - 3.6 * mm, f"{index + 1} / {total}")
 
-        grid_top = PAGE_H - 13.5 * mm
+        grid_top = PAGE_H - TOP - 6.8 * mm
         grid_bot = BOTTOM
         grid_left = LEFT
-        grid_right = PAGE_W - 6 * mm
+        grid_right = PAGE_W - 4.2 * mm
         n_cols = 22
         n_rows = 31
         step_x = (grid_right - grid_left) / n_cols
@@ -605,8 +734,10 @@ class Techo:
     def build(self) -> None:
         self.cover()
         self.year_overview()
-        for i in range(4):
-            self.weekly_timetable(i)
+        self.personal_page()
+        weeks = weeks_of_year(self.year)
+        for i, week in enumerate(weeks):
+            self.weekly_spread(week, i, len(weeks))
         for month in range(12):
             self.monthly_page(month, "left")
             self.monthly_page(month, "right")
@@ -614,20 +745,32 @@ class Techo:
         end = date(self.year, 12, 31)
         while current <= end:
             self.daily_page(current)
-            current = date.fromordinal(current.toordinal() + 1)
+            current += timedelta(days=1)
         for i in range(10):
             self.graph_page(i, last=(i == 9))
         self.save()
 
 
 def main() -> None:
-    year = YEAR
-    if len(sys.argv) > 1:
-        year = int(sys.argv[1])
-    out = Path(__file__).resolve().parent / f"techo-{year}-A6.pdf"
+    parser = argparse.ArgumentParser(description="Gera um techō A6 para imprimir.")
+    parser.add_argument("year", nargs="?", type=int, default=YEAR, help="Ano (padrão: 2027)")
+    parser.add_argument(
+        "--nome",
+        default=DEFAULT_TITLE,
+        help='Nome na capa. Se omitido, usa o padrão "Techō".',
+    )
+    parser.add_argument("-o", "--output", type=Path, help="Caminho do PDF de saída")
+    args = parser.parse_args()
+    year = args.year
+    title = (args.nome or DEFAULT_TITLE).strip() or DEFAULT_TITLE
+    out = args.output or (Path(__file__).resolve().parent / f"techo-{year}-A6.pdf")
     register_fonts()
-    print(f"Gerando {out.name} ({year}, A6)…")
-    Techo(out, year).build()
+    print(f"Gerando {out.name} ({year}, A6, capa: {title})…")
+    Techo(out, year, title=title).build()
+    public = Path(__file__).resolve().parent / "public"
+    if public.is_dir() and out.resolve() != (public / out.name).resolve():
+        public.mkdir(exist_ok=True)
+        shutil.copy2(out, public / out.name)
     print(f"Pronto: {out}")
 
 
