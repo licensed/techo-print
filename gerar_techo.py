@@ -82,13 +82,52 @@ WEEKDAYS_JP = ["日", "月", "火", "水", "木", "金", "土"]
 WEEKDAYS_MON_FULL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 HOURS = list(range(1, 24)) + [0]  # 1 … 23, 00
 
-FONT_DIR = Path("/usr/share/fonts/truetype")
-SERIF = FONT_DIR / "noto/NotoSerifDisplay-Regular.ttf"
-SERIF_B = FONT_DIR / "noto/NotoSerifDisplay-Bold.ttf"
-SERIF_I = FONT_DIR / "noto/NotoSerifDisplay-Italic.ttf"
-SANS = FONT_DIR / "noto/NotoSans-Regular.ttf"
-SANS_B = FONT_DIR / "noto/NotoSans-Bold.ttf"
-JP = Path("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc")
+FONT_CANDIDATES = {
+    "Serif": [
+        "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Regular.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+    ],
+    "Serif-Bold": [
+        "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+    ],
+    "Serif-Italic": [
+        "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Italic.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
+    ],
+    "Sans": [
+        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ],
+    "Sans-Bold": [
+        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ],
+}
+
+
+def pick_font(candidates: list[str]) -> Path:
+    for raw in candidates:
+        path = Path(raw)
+        if path.exists():
+            return path
+    raise FileNotFoundError(f"Nenhuma fonte encontrada em: {candidates}")
+
+
+def pick_jp_font() -> tuple[Path, int]:
+    ttc = Path("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc")
+    if ttc.exists():
+        return ttc, 0
+    droid = Path("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
+    if droid.exists():
+        return droid, 0
+    noto_cjk = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+    if noto_cjk.exists():
+        return noto_cjk, 0
+    raise FileNotFoundError("Fonte japonesa (WenQuanYi / Noto CJK / Droid) não encontrada")
 
 
 def hex_color(value: str, alpha: float = 1.0) -> Color:
@@ -99,12 +138,10 @@ def hex_color(value: str, alpha: float = 1.0) -> Color:
 
 
 def register_fonts() -> None:
-    pdfmetrics.registerFont(TTFont("Serif", str(SERIF)))
-    pdfmetrics.registerFont(TTFont("Serif-Bold", str(SERIF_B)))
-    pdfmetrics.registerFont(TTFont("Serif-Italic", str(SERIF_I)))
-    pdfmetrics.registerFont(TTFont("Sans", str(SANS)))
-    pdfmetrics.registerFont(TTFont("Sans-Bold", str(SANS_B)))
-    pdfmetrics.registerFont(TTFont("JP", str(JP), subfontIndex=0))
+    for name, candidates in FONT_CANDIDATES.items():
+        pdfmetrics.registerFont(TTFont(name, str(pick_font(candidates))))
+    jp_path, sub = pick_jp_font()
+    pdfmetrics.registerFont(TTFont("JP", str(jp_path), subfontIndex=sub))
 
 
 def month_weeks(year: int, month: int, week_start: int = 6) -> list[list[int | None]]:

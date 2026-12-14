@@ -2,7 +2,9 @@
 
 Agenda japonesa para imprimir, no espírito de um Hobonichi Original / Kinbor: papel creme, tons pastel e um dia por página.
 
-O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm), 406 páginas. A pasta `public/` tem o mesmo PDF e uma página para revisar e baixar.
+Repositório público: [github.com/licensed/techo-print](https://github.com/licensed/techo-print)
+
+O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm), 406 páginas. A pasta `public/` tem o mesmo PDF e uma página para revisar e baixar. O PDF também é gerado automaticamente no GitHub Actions a cada alteração no código.
 
 ## O que tem dentro
 

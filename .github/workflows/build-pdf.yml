@@ -1,0 +1,42 @@
+name: Gerar PDF A6
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.pdf"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar fontes e Python
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core fonts-noto-extra fonts-wqy-microhei python3-pip
+
+      - name: Dependências
+        run: pip3 install -r requirements.txt
+
+      - name: Gerar techō 2027
+        run: python3 gerar_techo.py 2027
+
+      - name: Publicar PDF no repositório
+        run: |
+          mkdir -p public
+          cp -f techo-2027-A6.pdf public/techo-2027-A6.pdf
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add techo-2027-A6.pdf public/techo-2027-A6.pdf
+          if git diff --cached --quiet; then
+            echo "PDF sem alterações"
+          else
+            git commit -m "Add generated A6 techo PDF"
+            git push
+          fi
