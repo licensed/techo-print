@@ -427,6 +427,51 @@ class Techo:
             row += 1
         self.c.restoreState()
 
+    def _wave_fan(self, cx: float, cy: float, rx: float, ry: float, colors: list[str]) -> None:
+        """Leque de semicírculos (crista para cima), com faixas preenchidas."""
+        n = len(colors)
+        for k, color in enumerate(colors):
+            t = k / n
+            ax = rx * (1 - t * 0.72)
+            ay = ry * (1 - t * 0.72)
+            if ax < 1.1 * mm:
+                continue
+            p = self.c.beginPath()
+            p.moveTo(cx + ax, cy)
+            p.arcTo(cx - ax, cy - ay, cx + ax, cy + ay, 0, 180)
+            p.close()
+            self.c.setFillColor(hex_color(color, 0.80))
+            self.c.setStrokeColor(hex_color(color, 0.95))
+            self.c.setLineWidth(0.50 if k == 0 else 0.28)
+            self.c.drawPath(p, fill=1, stroke=1)
+
+    def draw_seigaiha_enhanced(self) -> None:
+        """Seigaiha em leques de onda — mesmas cores da capa, padrão de cristas."""
+        self.c.saveState()
+        palettes = (
+            [MONTH_PASTELS[0], MONTH_PASTELS[2], MONTH_PASTELS[5]],
+            [MONTH_PASTELS[5], MONTH_PASTELS[10], MONTH_PASTELS[3]],
+            [MONTH_PASTELS[2], MONTH_PASTELS[6], MONTH_PASTELS[11]],
+            [MONTH_PASTELS[10], MONTH_PASTELS[0], MONTH_PASTELS[5]],
+        )
+        rx = 10.2 * mm
+        ry = 8.0 * mm
+        dx = rx * 1.28
+        dy = ry * 0.58
+        row = 0
+        cy = -1.6 * mm
+        while cy < PAGE_H + ry:
+            cx = (dx * 0.5 if row % 2 else 0.0) - rx * 0.2
+            col = 0
+            while cx < PAGE_W + rx:
+                colors = palettes[(row + col) % len(palettes)]
+                self._wave_fan(cx, cy, rx, ry, colors)
+                cx += dx
+                col += 1
+            cy += dy
+            row += 1
+        self.c.restoreState()
+
     def cream_veil(self, x: float, y: float, w: float, h: float, r: float, alpha: float = 0.50) -> None:
         self.c.saveState()
         self.c.setFillColor(Color(PAPER.red, PAPER.green, PAPER.blue, alpha=alpha))
@@ -435,7 +480,7 @@ class Techo:
 
     def cover(self) -> None:
         self.paint_paper()
-        self.draw_seigaiha()
+        self.draw_seigaiha_enhanced()
 
         cx = PAGE_W / 2
         title_size = self.fit_title_size(self.title, 46 * mm, max_size=22, min_size=11)
