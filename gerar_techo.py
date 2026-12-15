@@ -12,6 +12,7 @@ import subprocess
 from datetime import date, timedelta
 from pathlib import Path
 
+from PIL import Image
 from reportlab.lib.colors import Color, HexColor, white
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
@@ -435,6 +436,22 @@ class Techo:
             return ImageReader(str(path))
         return ImageReader(io.BytesIO(base64.b64decode(b64)))
 
+    def opaque_logo_reader(self, path: Path, b64: str) -> ImageReader:
+        """Logo RGB opaca, colada no creme do papel — sem canal alpha."""
+        raw = path.read_bytes() if path.is_file() else base64.b64decode(b64)
+        mark = Image.open(io.BytesIO(raw)).convert("RGBA")
+        cream = (
+            int(round(PAPER.red * 255)),
+            int(round(PAPER.green * 255)),
+            int(round(PAPER.blue * 255)),
+        )
+        plate = Image.new("RGB", mark.size, cream)
+        plate.paste(mark, mask=mark.getchannel("A"))
+        buf = io.BytesIO()
+        plate.save(buf, format="PNG")
+        buf.seek(0)
+        return ImageReader(buf)
+
     def draw_png(self, reader: ImageReader, cx: float, y: float, width: float) -> float:
         """Desenha um PNG com transparência, centrado em cx, base em y. Devolve a altura."""
         iw, ih = reader.getSize()
@@ -514,26 +531,21 @@ class Techo:
         self.c.drawString(LEFT + 1.2 * mm, 12.2 * mm, "日々是好日")
 
         # logo vertical pequena no canto inferior direito (sem Campus Barreiros)
-        logo_v = self.logo_reader(LOGO_VERTICAL, ifpe_logos.VERTICAL)
+        # véu creme opaco; a marca em si vai RGB, sem transparência
+        logo_v = self.opaque_logo_reader(LOGO_VERTICAL, ifpe_logos.VERTICAL)
         logo_w = 13.5 * mm
         iw, ih = logo_v.getSize()
         logo_h = logo_w * (ih / float(iw))
         x = PAGE_W - 5.2 * mm - logo_w
         y = 5.4 * mm
         pad = 1.1 * mm
-        self.cream_veil(x - pad, y - pad, logo_w + 2 * pad, logo_h + 2 * pad, 1.0 * mm)
-        self.c.setFillColor(Color(0, 0, 0, alpha=1))
-        if hasattr(self.c, "setFillAlpha"):
-            self.c.setFillAlpha(1)
-        if hasattr(self.c, "setStrokeAlpha"):
-            self.c.setStrokeAlpha(1)
+        self.cream_veil(x - pad, y - pad, logo_w + 2 * pad, logo_h + 2 * pad, 1.0 * mm, alpha=1.0)
         self.c.drawImage(
             logo_v,
             x,
             y,
             width=logo_w,
             height=logo_h,
-            mask="auto",
             preserveAspectRatio=True,
         )
         self.new_page()
