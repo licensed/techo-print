@@ -77,7 +77,7 @@ class Folheto(Techo):
         p = self.c.beginPath()
         p.rect(0, PAGE_H - band_h, PAGE_W, band_h)
         self.c.clipPath(p, stroke=0, fill=0)
-        self.draw_seigaiha()
+        self.draw_seigaiha_enhanced()
         self.c.restoreState()
 
         self.c.setFillColor(PAPER)

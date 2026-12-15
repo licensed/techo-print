@@ -431,6 +431,50 @@ class Techo:
             row += 1
         self.c.restoreState()
 
+    def _wave_fan(self, cx: float, cy: float, rx: float, ry: float, colors: list[str]) -> None:
+        """Leque de semicírculos (crista para cima), com faixas preenchidas."""
+        n = len(colors)
+        for k, color in enumerate(colors):
+            t = k / n
+            ax = rx * (1 - t * 0.72)
+            ay = ry * (1 - t * 0.72)
+            if ax < 1.1 * mm:
+                continue
+            p = self.c.beginPath()
+            p.moveTo(cx + ax, cy)
+            p.arcTo(cx - ax, cy - ay, cx + ax, cy + ay, 0, 180)
+            p.close()
+            self.c.setFillColor(hex_color(color, 0.90))
+            self.c.setStrokeColor(hex_color(IFPE_BLACK, 0.42 if k == 0 else 0.22))
+            self.c.setLineWidth(0.55 if k == 0 else 0.28)
+            self.c.drawPath(p, fill=1, stroke=1)
+
+    def draw_seigaiha_enhanced(self) -> None:
+        """Seigaiha em leques de onda, mais saturado — cristas visíveis, não círculos cheios."""
+        self.c.saveState()
+        palettes = (
+            [IFPE_GREEN, IFPE_RED, IFPE_GREEN],
+            [IFPE_RED, IFPE_GREEN, IFPE_BLACK],
+            [IFPE_GREEN, IFPE_BLACK, IFPE_RED],
+        )
+        rx = 10.2 * mm
+        ry = 8.0 * mm
+        dx = rx * 1.28
+        dy = ry * 0.58
+        row = 0
+        cy = -1.6 * mm
+        while cy < PAGE_H + ry:
+            cx = (dx * 0.5 if row % 2 else 0.0) - rx * 0.2
+            col = 0
+            while cx < PAGE_W + rx:
+                colors = palettes[(row + col) % len(palettes)]
+                self._wave_fan(cx, cy, rx, ry, colors)
+                cx += dx
+                col += 1
+            cy += dy
+            row += 1
+        self.c.restoreState()
+
     def logo_reader(self, path: Path, b64: str) -> ImageReader:
         if path.is_file():
             return ImageReader(str(path))
@@ -476,7 +520,7 @@ class Techo:
 
     def cover(self) -> None:
         self.paint_paper()
-        self.draw_seigaiha()
+        self.draw_seigaiha_enhanced()
 
         cx = PAGE_W / 2
         title_size = self.fit_title_size(self.title, 46 * mm, max_size=22, min_size=11)
@@ -524,10 +568,10 @@ class Techo:
         for i, line in enumerate(motto_lines):
             self.c.drawCentredString(cx, motto_y - i * motto_lead, line)
 
+        self.c.setFillColor(PAPER)
         self.c.setFont("Sans", 6)
         self.c.drawString(LEFT + 1.2 * mm, 18 * mm, "A6  ·  105 × 148 mm")
         self.c.setFont("JP", 8)
-        self.c.setFillColor(INK_SOFT)
         self.c.drawString(LEFT + 1.2 * mm, 12.2 * mm, "日々是好日")
 
         # logo vertical pequena no canto inferior direito (sem Campus Barreiros)
