@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import calendar
 import shutil
+import subprocess
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -87,52 +88,148 @@ WEEKDAYS_MON_SHORT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 WEEKDAYS_JP_MON = ["月", "火", "水", "木", "金", "土", "日"]  # segunda → domingo
 HOURS = list(range(1, 24)) + [0]  # 1 … 23, 00
 
-FONT_CANDIDATES = {
+# Debian/Ubuntu: /usr/share/fonts/truetype/...
+# Arch:          /usr/share/fonts/noto, /usr/share/fonts/TTF, /usr/share/fonts/wenquanyi
+# Fedora:        /usr/share/fonts/google-noto, /usr/share/fonts/dejavu
+FONT_ROOTS = [
+    Path("/usr/share/fonts"),
+    Path("/usr/local/share/fonts"),
+    Path.home() / ".local/share/fonts",
+    Path.home() / ".fonts",
+]
+
+FONT_FILES = {
     "Serif": [
-        "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        "NotoSerifDisplay-Regular.ttf",
+        "NotoSerif-Regular.ttf",
+        "DejaVuSerif.ttf",
+        "LiberationSerif-Regular.ttf",
+        "FreeSerif.ttf",
     ],
     "Serif-Bold": [
-        "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Bold.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+        "NotoSerifDisplay-Bold.ttf",
+        "NotoSerif-Bold.ttf",
+        "DejaVuSerif-Bold.ttf",
+        "LiberationSerif-Bold.ttf",
+        "FreeSerifBold.ttf",
     ],
     "Serif-Italic": [
-        "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Italic.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
+        "NotoSerifDisplay-Italic.ttf",
+        "NotoSerif-Italic.ttf",
+        "DejaVuSerif-Italic.ttf",
+        "LiberationSerif-Italic.ttf",
+        "FreeSerifItalic.ttf",
     ],
     "Sans": [
-        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "NotoSans-Regular.ttf",
+        "DejaVuSans.ttf",
+        "LiberationSans-Regular.ttf",
+        "FreeSans.ttf",
     ],
     "Sans-Bold": [
-        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "NotoSans-Bold.ttf",
+        "DejaVuSans-Bold.ttf",
+        "LiberationSans-Bold.ttf",
+        "FreeSansBold.ttf",
     ],
 }
 
+FC_MATCH = {
+    "Serif": ["Noto Serif Display:style=Regular", "Noto Serif:style=Regular", "DejaVu Serif"],
+    "Serif-Bold": ["Noto Serif Display:style=Bold", "Noto Serif:style=Bold", "DejaVu Serif:style=Bold"],
+    "Serif-Italic": [
+        "Noto Serif Display:style=Italic",
+        "Noto Serif:style=Italic",
+        "DejaVu Serif:style=Italic",
+    ],
+    "Sans": ["Noto Sans:style=Regular", "DejaVu Sans"],
+    "Sans-Bold": ["Noto Sans:style=Bold", "DejaVu Sans:style=Bold"],
+}
 
-def pick_font(candidates: list[str]) -> Path:
-    for raw in candidates:
-        path = Path(raw)
-        if path.exists():
-            return path
-    raise FileNotFoundError(f"Nenhuma fonte encontrada em: {candidates}")
+JP_FILES = [
+    "wqy-microhei.ttc",
+    "NotoSansCJK-Regular.ttc",
+    "NotoSansCJKjp-Regular.otf",
+    "NotoSansCJK-Regular.otf",
+    "NotoSerifCJK-Regular.ttc",
+    "NotoSerifCJKjp-Regular.otf",
+    "DroidSansFallbackFull.ttf",
+    "SourceHanSansJP-Regular.otf",
+    "SourceHanSans-Regular.otf",
+]
+
+JP_FC = [
+    "WenQuanYi Micro Hei",
+    "Noto Sans CJK JP:style=Regular",
+    "Noto Sans CJK:style=Regular",
+    "Source Han Sans JP:style=Regular",
+]
+
+_FONT_INDEX: dict[str, Path] | None = None
+
+
+def _font_index() -> dict[str, Path]:
+    """Mapa nome-do-arquivo (minúsculo) → caminho, em /usr/share/fonts e pastas do usuário."""
+    global _FONT_INDEX
+    if _FONT_INDEX is not None:
+        return _FONT_INDEX
+    index: dict[str, Path] = {}
+    for root in FONT_ROOTS:
+        if not root.is_dir():
+            continue
+        for path in root.rglob("*"):
+            if path.suffix.lower() in {".ttf", ".otf", ".ttc"} and path.is_file():
+                index.setdefault(path.name.lower(), path)
+    _FONT_INDEX = index
+    return index
+
+
+def _fc_match(query: str) -> Path | None:
+    try:
+        out = subprocess.check_output(
+            ["fc-match", "-f", "%{file}", query],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (FileNotFoundError, subprocess.CalledProcessError, OSError):
+        return None
+    if not out:
+        return None
+    path = Path(out)
+    return path if path.is_file() else None
+
+
+def pick_font(role: str) -> Path:
+    names = FONT_FILES[role]
+    index = _font_index()
+    for name in names:
+        found = index.get(name.lower())
+        if found:
+            return found
+    for query in FC_MATCH.get(role, []):
+        found = _fc_match(query)
+        if found:
+            return found
+    raise FileNotFoundError(
+        f"Nenhuma fonte para {role}. Procurei {names} em {FONT_ROOTS}. "
+        "No Arch: pacman -S noto-fonts ttf-dejavu noto-fonts-cjk wqy-microhei"
+    )
 
 
 def pick_jp_font() -> tuple[Path, int]:
-    ttc = Path("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc")
-    if ttc.exists():
-        return ttc, 0
-    droid = Path("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
-    if droid.exists():
-        return droid, 0
-    noto_cjk = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
-    if noto_cjk.exists():
-        return noto_cjk, 0
-    raise FileNotFoundError("Fonte japonesa (WenQuanYi / Noto CJK / Droid) não encontrada")
+    index = _font_index()
+    for name in JP_FILES:
+        found = index.get(name.lower())
+        if found:
+            return found, 0
+    for query in JP_FC:
+        found = _fc_match(query)
+        if found:
+            return found, 0
+    raise FileNotFoundError(
+        "Fonte japonesa (WenQuanYi / Noto CJK / Source Han) não encontrada. "
+        "No Arch: pacman -S noto-fonts-cjk wqy-microhei"
+    )
 
 
 def hex_color(value: str, alpha: float = 1.0) -> Color:
@@ -143,10 +240,16 @@ def hex_color(value: str, alpha: float = 1.0) -> Color:
 
 
 def register_fonts() -> None:
-    for name, candidates in FONT_CANDIDATES.items():
-        pdfmetrics.registerFont(TTFont(name, str(pick_font(candidates))))
+    chosen: dict[str, Path] = {}
+    for name in FONT_FILES:
+        path = pick_font(name)
+        chosen[name] = path
+        pdfmetrics.registerFont(TTFont(name, str(path)))
     jp_path, sub = pick_jp_font()
+    chosen["JP"] = jp_path
     pdfmetrics.registerFont(TTFont("JP", str(jp_path), subfontIndex=sub))
+    summary = ", ".join(f"{k}={v}" for k, v in chosen.items())
+    print(f"Fontes: {summary}")
 
 
 def month_weeks(year: int, month: int, week_start: int = 6) -> list[list[int | None]]:

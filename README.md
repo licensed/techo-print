@@ -27,13 +27,25 @@ Se a impressora só tiver A4, imprima 4 páginas por folha, corte no A6 e empilh
 
 ## Gerar o PDF
 
+Precisa de Python 3, [reportlab](https://www.reportlab.com/) e fontes Noto (ou DejaVu) + uma fonte CJK.
+
+**Arch Linux**
+
+```bash
+sudo pacman -S python-reportlab noto-fonts noto-fonts-cjk wqy-microhei
+python gerar_techo.py 2027
+```
+
+O script procura as fontes em `/usr/share/fonts` (no Arch: `noto/`, `TTF/`, `wenquanyi/`) e, se precisar, usa `fc-match`. Não depende dos caminhos Debian (`truetype/noto/...`).
+
+**Debian / Ubuntu / pip**
+
 ```bash
 pip install -r requirements.txt
+# se as fontes não estiverem no sistema:
+# sudo apt install fonts-noto-core fonts-wqy-microhei
 
-# capa padrão: Techō
 python3 gerar_techo.py 2027
-
-# capa com o seu nome
 python3 gerar_techo.py 2027 --nome "Maria"
 ```
 
