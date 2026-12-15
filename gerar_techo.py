@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera um techō A6 (105 × 148 mm) para imprimir, no espírito Hobonichi / Kinbor."""
+"""Gera um techō A5 ou A6 para imprimir, no espírito Hobonichi / Kinbor."""
 
 from __future__ import annotations
 
@@ -17,8 +17,26 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 YEAR = 2027
+# Layout desenhado em A6; A5 só escala o canvas (√2).
 PAGE_W = 105 * mm
 PAGE_H = 148 * mm
+PAGE_A5_W = 148 * mm
+PAGE_A5_H = 210 * mm
+DEFAULT_SIZE = "a5"
+SIZE_INFO = {
+    "a6": {
+        "label": "A6",
+        "dims": "105 × 148 mm",
+        "pagesize": (PAGE_W, PAGE_H),
+        "scale": 1.0,
+    },
+    "a5": {
+        "label": "A5",
+        "dims": "148 × 210 mm",
+        "pagesize": (PAGE_A5_W, PAGE_A5_H),
+        "scale": PAGE_A5_W / PAGE_W,
+    },
+}
 
 LEFT = 4.6 * mm
 RIGHT = 5.8 * mm  # espaço das abas
@@ -232,6 +250,24 @@ def pick_jp_font() -> tuple[Path, int]:
     )
 
 
+def normalize_size(value: str) -> str:
+    key = (value or DEFAULT_SIZE).strip().lower()
+    if key not in SIZE_INFO:
+        raise argparse.ArgumentTypeError("tamanho deve ser A5 ou A6")
+    return key
+
+
+def add_paper_size_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--tamanho",
+        default=DEFAULT_SIZE,
+        type=normalize_size,
+        choices=sorted(SIZE_INFO),
+        metavar="A5|A6",
+        help="Tamanho da página: a5 (148 × 210 mm) ou a6 (105 × 148 mm). Padrão: a5.",
+    )
+
+
 def hex_color(value: str, alpha: float = 1.0) -> Color:
     base = HexColor(value)
     if alpha >= 0.999:
@@ -281,20 +317,46 @@ def weeks_of_year(year: int) -> list[list[date]]:
 
 
 class Techo:
-    def __init__(self, path: Path, year: int = YEAR, title: str = DEFAULT_TITLE) -> None:
+    def __init__(
+        self,
+        path: Path,
+        year: int = YEAR,
+        title: str = DEFAULT_TITLE,
+        size: str = DEFAULT_SIZE,
+    ) -> None:
         self.year = year
         self.title = (title or DEFAULT_TITLE).strip() or DEFAULT_TITLE
         self.path = path
-        self.c = canvas.Canvas(str(path), pagesize=(PAGE_W, PAGE_H))
+        self.size_key = normalize_size(size)
+        info = SIZE_INFO[self.size_key]
+        self.size_label = info["label"]
+        self.size_dims = info["dims"]
+        self.scale = info["scale"]
+        self.c = canvas.Canvas(str(path), pagesize=info["pagesize"])
         self.c.setTitle(f"{self.title} {year}")
         self.c.setAuthor(self.title)
-        self.c.setSubject(f"Agenda A6 · {year}")
+        self.c.setSubject(f"Agenda {self.size_label} · {year}")
+        self._apply_scale()
+
+    @property
+    def paper_caption(self) -> str:
+        return f"{self.size_label}  ·  {self.size_dims}"
+
+    def _apply_scale(self) -> None:
+        if self.scale != 1.0:
+            self.c.saveState()
+            self.c.scale(self.scale, self.scale)
 
     def save(self) -> None:
+        if self.scale != 1.0:
+            self.c.restoreState()
         self.c.save()
 
     def new_page(self) -> None:
+        if self.scale != 1.0:
+            self.c.restoreState()
         self.c.showPage()
+        self._apply_scale()
 
     def paint_paper(self, accent: str | None = None) -> None:
         self.c.setFillColor(PAPER)
@@ -484,7 +546,7 @@ class Techo:
             self.c.drawCentredString(cx, motto_y - i * motto_lead, line)
 
         self.c.setFont("Sans", 6)
-        self.c.drawCentredString(cx, 18 * mm, "A6  ·  105 × 148 mm")
+        self.c.drawCentredString(cx, 18 * mm, self.paper_caption)
         self.c.setFont("JP", 8)
         self.c.setFillColor(INK_SOFT)
         self.c.drawCentredString(cx, 12.2 * mm, "日々是好日")
@@ -871,21 +933,24 @@ class Techo:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Gera um techō A6 para imprimir.")
+    parser = argparse.ArgumentParser(description="Gera um techō A5 ou A6 para imprimir.")
     parser.add_argument("year", nargs="?", type=int, default=YEAR, help="Ano (padrão: 2027)")
     parser.add_argument(
         "--nome",
         default=DEFAULT_TITLE,
         help='Nome na capa. Se omitido, usa o padrão "Techō".',
     )
+    add_paper_size_argument(parser)
     parser.add_argument("-o", "--output", type=Path, help="Caminho do PDF de saída")
     args = parser.parse_args()
     year = args.year
     title = (args.nome or DEFAULT_TITLE).strip() or DEFAULT_TITLE
-    out = args.output or (Path(__file__).resolve().parent / f"techo-{year}-A6.pdf")
+    size = args.tamanho
+    label = SIZE_INFO[size]["label"]
+    out = args.output or (Path(__file__).resolve().parent / f"techo-{year}-{label}.pdf")
     register_fonts()
-    print(f"Gerando {out.name} ({year}, A6, capa: {title})…")
-    Techo(out, year, title=title).build()
+    print(f"Gerando {out.name} ({year}, {label}, capa: {title})…")
+    Techo(out, year, title=title, size=size).build()
     public = Path(__file__).resolve().parent / "public"
     if public.is_dir() and out.resolve() != (public / out.name).resolve():
         public.mkdir(exist_ok=True)

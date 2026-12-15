@@ -1,4 +1,4 @@
-name: Gerar PDF A6
+name: Gerar PDF
 
 on:
   push:
@@ -24,19 +24,22 @@ jobs:
       - name: Dependências
         run: pip3 install -r requirements.txt
 
-      - name: Gerar techō 2027
-        run: python3 gerar_techo.py 2027
+      - name: Gerar techō 2027 (A5 e A6)
+        run: |
+          python3 gerar_techo.py 2027 --tamanho a5
+          python3 gerar_techo.py 2027 --tamanho a6
 
       - name: Publicar PDF no repositório
         run: |
           mkdir -p public
+          cp -f techo-2027-A5.pdf public/techo-2027-A5.pdf
           cp -f techo-2027-A6.pdf public/techo-2027-A6.pdf
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add techo-2027-A6.pdf public/techo-2027-A6.pdf
+          git add techo-2027-A5.pdf public/techo-2027-A5.pdf techo-2027-A6.pdf public/techo-2027-A6.pdf
           if git diff --cached --quiet; then
             echo "PDF sem alterações"
           else
-            git commit -m "Add generated A6 techo PDF"
+            git commit -m "Add generated techo PDFs"
             git push
           fi

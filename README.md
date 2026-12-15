@@ -1,10 +1,10 @@
-# Techō A6 — 2027
+# Techō A5 — 2027
 
 Agenda japonesa para imprimir, no espírito de um Hobonichi Original / Kinbor: papel creme, tons pastel e um dia por página.
 
 Repositório público: [github.com/licensed/techo-print](https://github.com/licensed/techo-print)
 
-O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm). A pasta `public/` tem o mesmo PDF e uma página para revisar e baixar. O PDF também é gerado automaticamente no GitHub Actions a cada alteração no código.
+O arquivo pronto (padrão) é **[techo-2027-A5.pdf](techo-2027-A5.pdf)** — A5 (148 × 210 mm). Também existe **[techo-2027-A6.pdf](techo-2027-A6.pdf)** no tamanho de bolso. A pasta `public/` tem os PDFs e uma página para revisar e baixar. Os PDFs também são gerados automaticamente no GitHub Actions a cada alteração no código.
 
 ## O que tem dentro
 
@@ -18,22 +18,25 @@ O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 14
 
 ## Como imprimir
 
-- Tamanho **A6**, escala **100%** (tamanho real). Não use “ajustar à página”.
+- Tamanho padrão **A5** (148 × 210 mm), escala **100%** (tamanho real). Não use “ajustar à página”.
 - Prefira **um lado só** da folha: as abas dos meses ficam todas à direita, prontas para encadernar à esquerda (espiral ou costura).
 - Papel 80–100 g/m² funciona; 100–120 g/m² deixa mais próximo de um caderno.
-- Em gráfica, peça corte A6 e encadernação com espiral.
+- Em gráfica, peça corte A5 (ou A6, se gerou nesse tamanho) e encadernação com espiral.
 
-Se a impressora só tiver A4, imprima 4 páginas por folha, corte no A6 e empilhe na ordem.
+Se a impressora só tiver A4: para **A5**, imprima 2 páginas por folha, corte ao meio e empilhe na ordem. Para **A6**, 4 páginas por folha.
 
 ## Gerar o PDF
 
 Precisa de Python 3, [reportlab](https://www.reportlab.com/) e fontes Noto (ou DejaVu) + uma fonte CJK.
+
+O tamanho padrão é **A5**. Passe `--tamanho a6` para o caderno de bolso.
 
 **Arch Linux**
 
 ```bash
 sudo pacman -S python-reportlab noto-fonts noto-fonts-cjk wqy-microhei
 python gerar_techo.py 2027
+python gerar_techo.py 2027 --tamanho a6
 ```
 
 O script procura as fontes em `/usr/share/fonts` (no Arch: `noto/`, `TTF/`, `wenquanyi/`) e, se precisar, usa `fc-match`. Não depende dos caminhos Debian (`truetype/noto/...`).
@@ -46,7 +49,8 @@ pip install -r requirements.txt
 # sudo apt install fonts-noto-core fonts-wqy-microhei
 
 python3 gerar_techo.py 2027
+python3 gerar_techo.py 2027 --tamanho a6
 python3 gerar_techo.py 2027 --nome "Maria"
 ```
 
-Isso cria `techo-2027-A6.pdf` na pasta do projeto (e uma cópia em `public/`).
+Sem `--tamanho`, cria `techo-2027-A5.pdf` na pasta do projeto (e uma cópia em `public/`).
