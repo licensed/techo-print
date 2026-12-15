@@ -452,8 +452,11 @@ class Techo:
         self.c.drawCentredString(PAGE_W / 2, 72 * mm, str(self.year))
 
         self.c.setFillColor(INK_SOFT)
-        self.c.setFont("Serif-Italic", 7.5)
-        self.c.drawCentredString(PAGE_W / 2, 62 * mm, "Work hard. Dream big. Never give up.")
+        self.c.setFont("Serif-Italic", 8)
+        motto_y = 61.5 * mm
+        motto_lead = 4.5 * mm
+        for i, line in enumerate(("Work hard.", "Dream big.", "Never give up.")):
+            self.c.drawCentredString(PAGE_W / 2, motto_y - i * motto_lead, line)
 
         self.c.setFont("Sans", 6)
         self.c.drawCentredString(PAGE_W / 2, 18 * mm, "A6  ·  105 × 148 mm")
