@@ -1,6 +1,12 @@
-# Techō A6 — 2027
+# Techō A6 — 2027 · edição IFPE
 
-Agenda japonesa para imprimir, no espírito de um Hobonichi Original / Kinbor: papel creme, tons pastel e um dia por página.
+Agenda japonesa para imprimir, no espírito de um Hobonichi Original / Kinbor, nas cores da marca do **Instituto Federal de Pernambuco** (Manual de Aplicação da Marca, 2015):
+
+- Verde `#2F9E41` (PANTONE 362 C)
+- Vermelho `#CD191E` (PANTONE 187 C)
+- Preto `#000000`
+
+Papel levemente esverdeado, abas e acentos em verde e vermelho, domingo em vermelho, texto em preto.
 
 Repositório público: [github.com/licensed/techo-print](https://github.com/licensed/techo-print)
 

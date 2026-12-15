@@ -2,7 +2,7 @@ name: Gerar PDF A6
 
 on:
   push:
-    branches: [main]
+    branches: [ifpe]
     paths-ignore:
       - "**/*.pdf"
   workflow_dispatch:

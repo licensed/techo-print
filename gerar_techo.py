@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera um techō A6 (105 × 148 mm) para imprimir, no espírito Hobonichi / Kinbor."""
+"""Gera um techō A6 (105 × 148 mm) na paleta da marca IFPE (verde, vermelho, preto)."""
 
 from __future__ import annotations
 
@@ -30,30 +30,25 @@ TAB_H = 10.2 * mm
 TAB_GAP = 0.35 * mm
 TAB_TOP = PAGE_H - 11 * mm
 DEFAULT_TITLE = "Techō"
-SUNDAY_RED = HexColor("#B45A5A")
 
-PAPER = HexColor("#F6F0E8")
-INK = HexColor("#3A3531")
-INK_SOFT = HexColor("#7A726A")
-INK_FAINT = HexColor("#B5AAA0")
-RULE = HexColor("#E2D5C8")
-RULE_SOFT = HexColor("#EDE3D8")
-TAB_DARK = HexColor("#2C2825")
-COVER_INK = HexColor("#3A3531")
+# Manual de Aplicação da Marca do IFPE (2015): verde, vermelho, preto.
+IFPE_GREEN = "#2F9E41"
+IFPE_RED = "#CD191E"
+IFPE_BLACK = "#000000"
+
+SUNDAY_RED = HexColor(IFPE_RED)
+
+PAPER = HexColor("#F3F6F1")
+INK = HexColor(IFPE_BLACK)
+INK_SOFT = HexColor("#3D4F40")
+INK_FAINT = HexColor("#8A9B8E")
+RULE = HexColor("#C5D8C8")
+RULE_SOFT = HexColor("#DCE8DD")
+TAB_DARK = HexColor(IFPE_BLACK)
+COVER_INK = HexColor(IFPE_BLACK)
 
 MONTH_PASTELS = [
-    "#E7C4C2",  # jan rosa-poeira
-    "#D7C4E2",  # fev lilás
-    "#C3D4C6",  # mar sálvia
-    "#EED3C1",  # abr pêssego
-    "#C6D9C7",  # mai menta
-    "#C2D1E5",  # jun céu
-    "#EBC8C1",  # jul coral
-    "#E6D9B4",  # ago areia
-    "#E1C7B3",  # set barro
-    "#E3C2A5",  # out caramelo
-    "#D3BECD",  # nov malva
-    "#C4D2DF",  # dez gelo
+    IFPE_GREEN if i % 2 == 0 else IFPE_RED for i in range(12)
 ]
 
 MONTHS_PT = [
@@ -406,7 +401,7 @@ class Techo:
 
     def draw_seigaiha(self) -> None:
         self.c.saveState()
-        colors = [MONTH_PASTELS[0], MONTH_PASTELS[2], MONTH_PASTELS[5], MONTH_PASTELS[10]]
+        colors = [IFPE_GREEN, IFPE_RED, IFPE_GREEN, IFPE_BLACK]
         r = 8.2 * mm
         idx = 0
         row = 0
@@ -443,7 +438,7 @@ class Techo:
         self.c.setFont("Serif-Bold", title_size)
         self.c.drawCentredString(PAGE_W / 2, 88 * mm, self.title)
 
-        self.c.setStrokeColor(hex_color(MONTH_PASTELS[5], 0.9))
+        self.c.setStrokeColor(hex_color(IFPE_GREEN, 0.95))
         self.c.setLineWidth(0.6)
         self.c.line(32 * mm, 84.5 * mm, PAGE_W - 32 * mm, 84.5 * mm)
 
