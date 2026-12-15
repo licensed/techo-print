@@ -451,8 +451,11 @@ class Techo:
         return height
 
     def cream_veil(self, x: float, y: float, w: float, h: float, r: float, alpha: float = 0.50) -> None:
+        # alpha só no véu — restoreState evita vazar transparência para a logo
+        self.c.saveState()
         self.c.setFillColor(Color(PAPER.red, PAPER.green, PAPER.blue, alpha=alpha))
         self.c.roundRect(x, y, w, h, r, fill=1, stroke=0)
+        self.c.restoreState()
 
     def cover(self) -> None:
         self.paint_paper()
@@ -519,6 +522,11 @@ class Techo:
         y = 5.4 * mm
         pad = 1.1 * mm
         self.cream_veil(x - pad, y - pad, logo_w + 2 * pad, logo_h + 2 * pad, 1.0 * mm)
+        self.c.setFillColor(Color(0, 0, 0, alpha=1))
+        if hasattr(self.c, "setFillAlpha"):
+            self.c.setFillAlpha(1)
+        if hasattr(self.c, "setStrokeAlpha"):
+            self.c.setStrokeAlpha(1)
         self.c.drawImage(
             logo_v,
             x,
