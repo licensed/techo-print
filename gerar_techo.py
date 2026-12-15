@@ -349,8 +349,8 @@ class Techo:
         self.c.drawCentredString(PAGE_W / 2, 72 * mm, str(self.year))
 
         self.c.setFillColor(INK_SOFT)
-        self.c.setFont("Serif-Italic", 8)
-        self.c.drawCentredString(PAGE_W / 2, 62 * mm, "um dia, uma página")
+        self.c.setFont("Serif-Italic", 7.5)
+        self.c.drawCentredString(PAGE_W / 2, 62 * mm, "Work hard. Dream big. Never give up.")
 
         self.c.setFont("Sans", 6)
         self.c.drawCentredString(PAGE_W / 2, 18 * mm, "A6  ·  105 × 148 mm")
@@ -562,10 +562,16 @@ class Techo:
 
         self.c.setFillColor(INK)
         self.c.setFont("Serif-Bold", 10)
-        self.c.drawString(LEFT, PAGE_H - TOP - 4.2 * mm, "365 days")
+        title = "365 dias"
+        self.c.drawString(LEFT, PAGE_H - TOP - 4.2 * mm, title)
+        title_w = self.c.stringWidth(title, "Serif-Bold", 10)
         self.c.setFillColor(INK_SOFT)
         self.c.setFont("Sans", 6)
-        self.c.drawString(LEFT + 24.5 * mm, PAGE_H - TOP - 3.8 * mm, "check-off sheet")
+        self.c.drawString(
+            LEFT + title_w + 2.2 * mm,
+            PAGE_H - TOP - 3.8 * mm,
+            "páginas de check-off",
+        )
         self.c.setFont("Serif-Italic", 5.5)
         self.c.drawRightString(PAGE_W - 4.2 * mm, PAGE_H - TOP - 3.6 * mm, str(self.year))
 
@@ -576,7 +582,7 @@ class Techo:
         cols = 15
         rows = 25
         grid_top = PAGE_H - TOP - 7.2 * mm
-        grid_bot = BOTTOM + 4.6 * mm
+        grid_bot = BOTTOM
         grid_left = LEFT
         grid_right = PAGE_W - 4.2 * mm
         cell_w = (grid_right - grid_left) / cols
@@ -606,23 +612,6 @@ class Techo:
             self.c.setFillColor(INK)
             self.c.setFont("Sans-Bold" if n in milestones else "Sans", 3.6 if n >= 100 else 3.8)
             self.c.drawCentredString(cx, cy - 1.15 * mm, str(n))
-
-        ly = BOTTOM + 1.6 * mm
-        self.c.setStrokeColor(INK_SOFT)
-        self.c.setLineWidth(0.35)
-        self.c.circle(LEFT + 1.6 * mm, ly + 0.8 * mm, 1.2 * mm, stroke=1, fill=0)
-        self.c.setFillColor(INK_SOFT)
-        self.c.setFont("Sans", 4.4)
-        self.c.drawString(LEFT + 3.6 * mm, ly, "dia")
-        p = self.c.beginPath()
-        p.moveTo(LEFT + 16.5 * mm, ly + 2.3 * mm)
-        p.lineTo(LEFT + 14.8 * mm, ly - 0.4 * mm)
-        p.lineTo(LEFT + 18.2 * mm, ly - 0.4 * mm)
-        p.close()
-        self.c.setStrokeColor(TAB_DARK)
-        self.c.drawPath(p, stroke=1, fill=0)
-        self.c.setFillColor(INK_SOFT)
-        self.c.drawString(LEFT + 19.6 * mm, ly, "marco  50 · 100 · 150 · 200 · 250 · 300 · 350")
         self.new_page()
 
     def daily_page(self, d: date) -> None:
