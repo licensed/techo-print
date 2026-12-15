@@ -6,7 +6,7 @@ Agenda japonesa para imprimir, no espírito de um Hobonichi Original / Kinbor, n
 - Vermelho `#CD191E` (PANTONE 187 C)
 - Preto `#000000`
 
-Papel levemente esverdeado, abas e acentos em verde e vermelho, domingo em vermelho, texto em preto.
+Papel levemente esverdeado, abas e acentos em verde e vermelho, domingo em vermelho, texto em preto. A capa usa as logos vertical e horizontal da marca (Instituto Federal de Pernambuco), sem o nome de campus.
 
 Repositório público: [github.com/licensed/techo-print](https://github.com/licensed/techo-print)
 

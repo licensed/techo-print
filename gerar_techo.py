@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import calendar
+import io
 import shutil
 import subprocess
 from datetime import date, timedelta
@@ -12,13 +14,19 @@ from pathlib import Path
 
 from reportlab.lib.colors import Color, HexColor, white
 from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
+import ifpe_logos
+
 YEAR = 2027
 PAGE_W = 105 * mm
 PAGE_H = 148 * mm
+ASSETS = Path(__file__).resolve().parent / "assets"
+LOGO_VERTICAL = ASSETS / "ifpe-logo-vertical.png"
+LOGO_HORIZONTAL = ASSETS / "ifpe-logo-horizontal.png"
 
 LEFT = 4.6 * mm
 RIGHT = 5.8 * mm  # espaço das abas
@@ -422,42 +430,70 @@ class Techo:
             row += 1
         self.c.restoreState()
 
+    def logo_reader(self, path: Path, b64: str) -> ImageReader:
+        if path.is_file():
+            return ImageReader(str(path))
+        return ImageReader(io.BytesIO(base64.b64decode(b64)))
+
+    def draw_png(self, reader: ImageReader, cx: float, y: float, width: float) -> float:
+        """Desenha um PNG com transparência, centrado em cx, base em y. Devolve a altura."""
+        iw, ih = reader.getSize()
+        height = width * (ih / float(iw))
+        self.c.drawImage(
+            reader,
+            cx - width / 2,
+            y,
+            width=width,
+            height=height,
+            mask="auto",
+            preserveAspectRatio=True,
+        )
+        return height
+
     def cover(self) -> None:
         self.paint_paper()
         self.draw_seigaiha()
-        # véu creme para o texto respirar
-        self.c.setFillColor(Color(PAPER.red, PAPER.green, PAPER.blue, alpha=0.72))
-        self.c.roundRect(12 * mm, 42 * mm, PAGE_W - 24 * mm, 72 * mm, 3 * mm, fill=1, stroke=0)
+        self.c.setFillColor(Color(PAPER.red, PAPER.green, PAPER.blue, alpha=0.82))
+        self.c.roundRect(7 * mm, 5 * mm, PAGE_W - 14 * mm, PAGE_H - 12 * mm, 3 * mm, fill=1, stroke=0)
 
-        self.c.setFillColor(INK_SOFT)
-        self.c.setFont("JP", 9)
-        self.c.drawCentredString(PAGE_W / 2, 104 * mm, "手帳")
+        # logo vertical (sem Campus Barreiros) no topo
+        logo_v = self.logo_reader(LOGO_VERTICAL, ifpe_logos.VERTICAL)
+        logo_v_w = 34 * mm
+        iw, ih = logo_v.getSize()
+        logo_v_h = logo_v_w * (ih / float(iw))
+        logo_v_y = PAGE_H - 9 * mm - logo_v_h
+        self.draw_png(logo_v, PAGE_W / 2, logo_v_y, logo_v_w)
 
         self.c.setFillColor(INK)
-        title_size = self.fit_title_size(self.title, PAGE_W - 36 * mm, max_size=28, min_size=12)
+        title_size = self.fit_title_size(self.title, PAGE_W - 36 * mm, max_size=22, min_size=11)
+        title_y = logo_v_y - 8.5 * mm
         self.c.setFont("Serif-Bold", title_size)
-        self.c.drawCentredString(PAGE_W / 2, 88 * mm, self.title)
+        self.c.drawCentredString(PAGE_W / 2, title_y, self.title)
 
         self.c.setStrokeColor(hex_color(IFPE_GREEN, 0.95))
         self.c.setLineWidth(0.6)
-        self.c.line(32 * mm, 84.5 * mm, PAGE_W - 32 * mm, 84.5 * mm)
+        self.c.line(32 * mm, title_y - 3.6 * mm, PAGE_W - 32 * mm, title_y - 3.6 * mm)
 
         self.c.setFillColor(INK)
-        self.c.setFont("Serif", 22)
-        self.c.drawCentredString(PAGE_W / 2, 72 * mm, str(self.year))
+        self.c.setFont("Serif", 18)
+        year_y = title_y - 12.5 * mm
+        self.c.drawCentredString(PAGE_W / 2, year_y, str(self.year))
 
         self.c.setFillColor(INK_SOFT)
         self.c.setFont("Serif-Italic", 8)
-        motto_y = 61.5 * mm
-        motto_lead = 4.5 * mm
+        motto_y = year_y - 9 * mm
+        motto_lead = 4.4 * mm
         for i, line in enumerate(("Work hard.", "Dream big.", "Never give up.")):
             self.c.drawCentredString(PAGE_W / 2, motto_y - i * motto_lead, line)
 
-        self.c.setFont("Sans", 6)
-        self.c.drawCentredString(PAGE_W / 2, 18 * mm, "A6  ·  105 × 148 mm")
-        self.c.setFont("JP", 8)
+        # logo horizontal (sem Campus Barreiros) na base
+        logo_h = self.logo_reader(LOGO_HORIZONTAL, ifpe_logos.HORIZONTAL)
+        logo_h_w = 76 * mm
+        self.draw_png(logo_h, PAGE_W / 2, 9.5 * mm, logo_h_w)
+
         self.c.setFillColor(INK_SOFT)
-        self.c.drawCentredString(PAGE_W / 2, 12.2 * mm, "日々是好日")
+        self.c.setFont("Sans", 5.5)
+        self.c.drawCentredString(PAGE_W / 2, 5.8 * mm, "A6  ·  105 × 148 mm")
         self.new_page()
 
     def year_overview(self) -> None:
