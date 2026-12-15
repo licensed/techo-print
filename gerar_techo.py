@@ -450,33 +450,59 @@ class Techo:
         )
         return height
 
+    def cream_veil(self, x: float, y: float, w: float, h: float, r: float, alpha: float = 0.50) -> None:
+        self.c.setFillColor(Color(PAPER.red, PAPER.green, PAPER.blue, alpha=alpha))
+        self.c.roundRect(x, y, w, h, r, fill=1, stroke=0)
+
     def cover(self) -> None:
         self.paint_paper()
         self.draw_seigaiha()
 
+        cx = PAGE_W / 2
+        title_size = self.fit_title_size(self.title, 46 * mm, max_size=22, min_size=11)
+        year_size = 16
+        kanji_size = 7
+        motto_size = 7
+        motto_lines = ("Work hard.", "Dream big.", "Never give up.")
+        motto_lead = 3.6 * mm
+        kanji_y = 92.4 * mm
+        title_y = 84.2 * mm
+        rule_y = 81.4 * mm
+        year_y = 73.6 * mm
+        motto_y = 65.4 * mm
+
+        kanji_w = self.c.stringWidth("手帳", "JP", kanji_size)
+        title_w = self.c.stringWidth(self.title, "Serif-Bold", title_size)
+        year_w = self.c.stringWidth(str(self.year), "Serif", year_size)
+        motto_w = max(self.c.stringWidth(line, "Serif-Italic", motto_size) for line in motto_lines)
+        block_w = max(kanji_w, title_w, year_w, motto_w)
+        pad_x = 2.8 * mm
+        veil_w = block_w + 2 * pad_x
+        veil_top = kanji_y + kanji_size * 0.82 + 1.7 * mm
+        veil_bot = motto_y - 2 * motto_lead - 1.2 * mm
+        self.cream_veil(cx - veil_w / 2, veil_bot, veil_w, veil_top - veil_bot, 1.4 * mm)
+
         self.c.setFillColor(INK_SOFT)
-        self.c.setFont("JP", 9)
-        self.c.drawCentredString(PAGE_W / 2, 104 * mm, "手帳")
+        self.c.setFont("JP", kanji_size)
+        self.c.drawCentredString(cx, kanji_y, "手帳")
 
         self.c.setFillColor(INK)
-        title_size = self.fit_title_size(self.title, PAGE_W - 36 * mm, max_size=28, min_size=12)
         self.c.setFont("Serif-Bold", title_size)
-        self.c.drawCentredString(PAGE_W / 2, 88 * mm, self.title)
+        self.c.drawCentredString(cx, title_y, self.title)
 
+        rule_half = title_w / 2 + 1.2 * mm
         self.c.setStrokeColor(hex_color(IFPE_GREEN, 0.95))
-        self.c.setLineWidth(0.6)
-        self.c.line(32 * mm, 84.5 * mm, PAGE_W - 32 * mm, 84.5 * mm)
+        self.c.setLineWidth(0.5)
+        self.c.line(cx - rule_half, rule_y, cx + rule_half, rule_y)
 
         self.c.setFillColor(INK)
-        self.c.setFont("Serif", 22)
-        self.c.drawCentredString(PAGE_W / 2, 72 * mm, str(self.year))
+        self.c.setFont("Serif", year_size)
+        self.c.drawCentredString(cx, year_y, str(self.year))
 
         self.c.setFillColor(INK_SOFT)
-        self.c.setFont("Serif-Italic", 8)
-        motto_y = 61.5 * mm
-        motto_lead = 4.5 * mm
-        for i, line in enumerate(("Work hard.", "Dream big.", "Never give up.")):
-            self.c.drawCentredString(PAGE_W / 2, motto_y - i * motto_lead, line)
+        self.c.setFont("Serif-Italic", motto_size)
+        for i, line in enumerate(motto_lines):
+            self.c.drawCentredString(cx, motto_y - i * motto_lead, line)
 
         self.c.setFont("Sans", 6)
         self.c.drawString(LEFT + 1.2 * mm, 18 * mm, "A6  ·  105 × 148 mm")
@@ -486,11 +512,13 @@ class Techo:
 
         # logo vertical pequena no canto inferior direito (sem Campus Barreiros)
         logo_v = self.logo_reader(LOGO_VERTICAL, ifpe_logos.VERTICAL)
-        logo_w = 18 * mm
+        logo_w = 13.5 * mm
         iw, ih = logo_v.getSize()
         logo_h = logo_w * (ih / float(iw))
         x = PAGE_W - 5.2 * mm - logo_w
         y = 5.4 * mm
+        pad = 1.1 * mm
+        self.cream_veil(x - pad, y - pad, logo_w + 2 * pad, logo_h + 2 * pad, 1.0 * mm)
         self.c.drawImage(
             logo_v,
             x,
