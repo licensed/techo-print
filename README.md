@@ -10,7 +10,7 @@ Papel levemente esverdeado, abas e acentos em verde e vermelho, domingo em verme
 
 Repositório público: [github.com/licensed/techo-print](https://github.com/licensed/techo-print)
 
-O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm). A pasta `public/` tem o mesmo PDF e uma página para revisar e baixar. O PDF também é gerado automaticamente no GitHub Actions a cada alteração no código.
+O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm). Junto vai o **[folheto-techo-A6.pdf](folheto-techo-A6.pdf)** (frente e verso, o mesmo tamanho) para imprimir e anexar ao caderno. A pasta `public/` tem os dois PDFs e uma página para revisar e baixar. Os PDFs também são gerados automaticamente no GitHub Actions a cada alteração no código.
 
 ## O que tem dentro
 
@@ -31,6 +31,8 @@ O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 14
 
 Se a impressora só tiver A4, imprima 4 páginas por folha, corte no A6 e empilhe na ordem.
 
+O folheto explica o que é um techō, o papel de alta gramatura e que este caderno foi pensado, diagramado e prototipado por Ricardo Dantas. Imprima as duas páginas A6 em frente e verso, escala 100%, e anexe ao caderno.
+
 ## Gerar o PDF
 
 Precisa de Python 3, [reportlab](https://www.reportlab.com/) e fontes Noto (ou DejaVu) + uma fonte CJK.
@@ -40,6 +42,7 @@ Precisa de Python 3, [reportlab](https://www.reportlab.com/) e fontes Noto (ou D
 ```bash
 sudo pacman -S python-reportlab noto-fonts noto-fonts-cjk wqy-microhei
 python gerar_techo.py 2027
+python gerar_folheto.py
 ```
 
 O script procura as fontes em `/usr/share/fonts` (no Arch: `noto/`, `TTF/`, `wenquanyi/`) e, se precisar, usa `fc-match`. Não depende dos caminhos Debian (`truetype/noto/...`).
@@ -53,6 +56,7 @@ pip install -r requirements.txt
 
 python3 gerar_techo.py 2027
 python3 gerar_techo.py 2027 --nome "Maria"
+python3 gerar_folheto.py
 ```
 
-Isso cria `techo-2027-A6.pdf` na pasta do projeto (e uma cópia em `public/`).
+Isso cria `techo-2027-A6.pdf` e `folheto-techo-A6.pdf` na pasta do projeto (e cópias em `public/`).
