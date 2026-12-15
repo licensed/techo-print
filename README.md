@@ -4,18 +4,17 @@ Agenda japonesa para imprimir, no espírito de um Hobonichi Original / Kinbor: p
 
 Repositório público: [github.com/licensed/techo-print](https://github.com/licensed/techo-print)
 
-O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm), 508 páginas. A pasta `public/` tem o mesmo PDF e uma página para revisar e baixar. O PDF também é gerado automaticamente no GitHub Actions a cada alteração no código.
+O arquivo pronto é **[techo-2027-A6.pdf](techo-2027-A6.pdf)** — A6 (105 × 148 mm). A pasta `public/` tem o mesmo PDF e uma página para revisar e baixar. O PDF também é gerado automaticamente no GitHub Actions a cada alteração no código.
 
 ## O que tem dentro
 
 1. Capa (nome personalizável; padrão **Techō**)
 2. Visão do ano — **1 página**, 3 meses por linha
-3. Página pessoal (“este caderno pertence a”)
-4. Horário semanal — **uma semana em duas páginas**, no estilo Hobonichi: dias na esquerda, malha quadriculada e mini calendário na direita
-5. Mensal — **2 páginas = 1 mês**, cada folha com o quadradinho do calendário e os dias da semana
-6. Diário — **um dia, uma página**, horas **1, 2, 3 … 23, 00**
-7. 10 páginas de notas em malha quadriculada
-8. Marcador de mês na borda direita: o mês atual em cor escura, os outros em pastel
+3. Horário semanal — **uma semana em duas páginas**: dias à esquerda (com Água, Exercício e Estudo) e malha quadriculada à direita
+4. **365 days check-off sheet** — um círculo por dia; triângulo nos marcos 50, 100, 150, 200, 250, 300 e 350
+5. Diário — **um dia, uma página**, horas **1, 2, 3 … 23, 00**
+6. 10 páginas de notas em malha quadriculada
+7. Marcador de mês na borda direita: o mês atual em cor escura, os outros em pastel
 
 ## Como imprimir
 
