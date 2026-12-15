@@ -453,9 +453,6 @@ class Techo:
     def cover(self) -> None:
         self.paint_paper()
         self.draw_seigaiha()
-        # véu creme só no bloco do título, para o seigaiha continuar visível
-        self.c.setFillColor(Color(PAPER.red, PAPER.green, PAPER.blue, alpha=0.72))
-        self.c.roundRect(12 * mm, 42 * mm, PAGE_W - 24 * mm, 72 * mm, 3 * mm, fill=1, stroke=0)
 
         self.c.setFillColor(INK_SOFT)
         self.c.setFont("JP", 9)
@@ -494,9 +491,6 @@ class Techo:
         logo_h = logo_w * (ih / float(iw))
         x = PAGE_W - 5.2 * mm - logo_w
         y = 5.4 * mm
-        pad = 1.4 * mm
-        self.c.setFillColor(Color(PAPER.red, PAPER.green, PAPER.blue, alpha=0.82))
-        self.c.roundRect(x - pad, y - pad, logo_w + 2 * pad, logo_h + 2 * pad, 1.1 * mm, fill=1, stroke=0)
         self.c.drawImage(
             logo_v,
             x,
