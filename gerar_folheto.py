@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera um folheto A6 (frente e verso) para imprimir e anexar ao techō."""
+"""Gera um folheto A5 ou A6 (frente e verso) para imprimir e anexar ao techō."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from reportlab.lib.units import mm
 
 import ifpe_logos
 from gerar_techo import (
+    DEFAULT_SIZE,
     IFPE_GREEN,
     INK,
     INK_FAINT,
@@ -20,7 +21,9 @@ from gerar_techo import (
     PAGE_W,
     PAPER,
     RULE,
+    SIZE_INFO,
     Techo,
+    add_paper_size_argument,
     hex_color,
     register_fonts,
 )
@@ -30,9 +33,9 @@ CONTENT_W = PAGE_W - 2 * MARGIN
 
 
 class Folheto(Techo):
-    def __init__(self, path: Path) -> None:
-        super().__init__(path, year=2027, title="Techō")
-        self.c.setTitle("O que é um Techō — folheto A6")
+    def __init__(self, path: Path, size: str = DEFAULT_SIZE) -> None:
+        super().__init__(path, year=2027, title="Techō", size=size)
+        self.c.setTitle(f"O que é um Techō — folheto {self.size_label}")
         self.c.setAuthor("Ricardo Dantas")
         self.c.setSubject("Folheto para imprimir e anexar ao caderno")
 
@@ -178,7 +181,7 @@ class Folheto(Techo):
         )
         y -= 3.0 * mm
         y = self.draw_paragraph(
-            "O papel é de alta gramatura (100–120 g/m²), pensado para a caneta, o carimbo e o uso diário, sem transparecer. Imprima em A6, escala 100%, e encaderne como um caderno de verdade.",
+            f"O papel é de alta gramatura (100–120 g/m²), pensado para a caneta, o carimbo e o uso diário, sem transparecer. Imprima em {self.size_label}, escala 100%, e encaderne como um caderno de verdade.",
             MARGIN,
             y,
             CONTENT_W,
@@ -193,7 +196,7 @@ class Folheto(Techo):
         self.c.setFont("Serif-Italic", 7.6)
         self.c.drawCentredString(PAGE_W / 2, 19.6 * mm, "cada dia é um bom dia")
 
-        self.footer_mark("A6  ·  105 × 148 mm  ·  anexar ao caderno")
+        self.footer_mark(f"{self.paper_caption}  ·  anexar ao caderno")
         self.new_page()
 
     def back(self) -> None:
@@ -233,7 +236,7 @@ class Folheto(Techo):
 
         self.c.setFillColor(INK_FAINT)
         self.c.setFont("Sans", 5.6)
-        self.c.drawString(MARGIN, 7.2 * mm, "A6  ·  105 × 148 mm")
+        self.c.drawString(MARGIN, 7.2 * mm, self.paper_caption)
         self.ifpe_mark()
 
     def build(self) -> None:
@@ -243,13 +246,16 @@ class Folheto(Techo):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Gera o folheto A6 do techō.")
+    parser = argparse.ArgumentParser(description="Gera o folheto A5 ou A6 do techō.")
+    add_paper_size_argument(parser)
     parser.add_argument("-o", "--output", type=Path, help="Caminho do PDF de saída")
     args = parser.parse_args()
-    out = args.output or (Path(__file__).resolve().parent / "folheto-techo-A6.pdf")
+    size = args.tamanho
+    label = SIZE_INFO[size]["label"]
+    out = args.output or (Path(__file__).resolve().parent / f"folheto-techo-{label}.pdf")
     register_fonts()
-    print(f"Gerando {out.name} (A6, frente e verso)…")
-    Folheto(out).build()
+    print(f"Gerando {out.name} ({label}, frente e verso)…")
+    Folheto(out, size=size).build()
     public = Path(__file__).resolve().parent / "public"
     if public.is_dir() and out.resolve() != (public / out.name).resolve():
         shutil.copy2(out, public / out.name)
