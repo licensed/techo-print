@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera um techō A5 ou A6 na paleta da marca IFPE (verde, vermelho, preto)."""
+"""Gera um techō B6, A5 ou A6 na paleta da marca IFPE (verde, vermelho, preto)."""
 
 from __future__ import annotations
 
@@ -23,24 +23,35 @@ from reportlab.pdfgen import canvas
 import ifpe_logos
 
 YEAR = 2027
-# Layout desenhado em A6; A5 só escala o canvas (√2).
+# Layout desenhado em A6; os outros tamanhos só escalam o canvas.
 PAGE_W = 105 * mm
 PAGE_H = 148 * mm
+PAGE_B6_W = 125 * mm
+PAGE_B6_H = 176 * mm
 PAGE_A5_W = 148 * mm
 PAGE_A5_H = 210 * mm
-DEFAULT_SIZE = "a5"
+DEFAULT_SIZE = "b6"
 SIZE_INFO = {
     "a6": {
         "label": "A6",
         "dims": "105 × 148 mm",
         "pagesize": (PAGE_W, PAGE_H),
-        "scale": 1.0,
+        "scale_x": 1.0,
+        "scale_y": 1.0,
+    },
+    "b6": {
+        "label": "B6",
+        "dims": "125 × 176 mm",
+        "pagesize": (PAGE_B6_W, PAGE_B6_H),
+        "scale_x": PAGE_B6_W / PAGE_W,
+        "scale_y": PAGE_B6_H / PAGE_H,
     },
     "a5": {
         "label": "A5",
         "dims": "148 × 210 mm",
         "pagesize": (PAGE_A5_W, PAGE_A5_H),
-        "scale": PAGE_A5_W / PAGE_W,
+        "scale_x": PAGE_A5_W / PAGE_W,
+        "scale_y": PAGE_A5_H / PAGE_H,
     },
 }
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -257,7 +268,7 @@ def pick_jp_font() -> tuple[Path, int]:
 def normalize_size(value: str) -> str:
     key = (value or DEFAULT_SIZE).strip().lower()
     if key not in SIZE_INFO:
-        raise argparse.ArgumentTypeError("tamanho deve ser A5 ou A6")
+        raise argparse.ArgumentTypeError("tamanho deve ser B6, A5 ou A6")
     return key
 
 
@@ -267,8 +278,8 @@ def add_paper_size_argument(parser: argparse.ArgumentParser) -> None:
         default=DEFAULT_SIZE,
         type=normalize_size,
         choices=sorted(SIZE_INFO),
-        metavar="A5|A6",
-        help="Tamanho da página: a5 (148 × 210 mm) ou a6 (105 × 148 mm). Padrão: a5.",
+        metavar="B6|A5|A6",
+        help="Tamanho da página: b6 (125 × 176 mm), a5 (148 × 210 mm) ou a6 (105 × 148 mm). Padrão: b6.",
     )
 
 
@@ -335,7 +346,8 @@ class Techo:
         info = SIZE_INFO[self.size_key]
         self.size_label = info["label"]
         self.size_dims = info["dims"]
-        self.scale = info["scale"]
+        self.scale_x = info["scale_x"]
+        self.scale_y = info["scale_y"]
         self.c = canvas.Canvas(str(path), pagesize=info["pagesize"])
         self.c.setTitle(f"{self.title} {year}")
         self.c.setAuthor(self.title)
@@ -346,18 +358,21 @@ class Techo:
     def paper_caption(self) -> str:
         return f"{self.size_label}  ·  {self.size_dims}"
 
+    def _needs_scale(self) -> bool:
+        return self.scale_x != 1.0 or self.scale_y != 1.0
+
     def _apply_scale(self) -> None:
-        if self.scale != 1.0:
+        if self._needs_scale():
             self.c.saveState()
-            self.c.scale(self.scale, self.scale)
+            self.c.scale(self.scale_x, self.scale_y)
 
     def save(self) -> None:
-        if self.scale != 1.0:
+        if self._needs_scale():
             self.c.restoreState()
         self.c.save()
 
     def new_page(self) -> None:
-        if self.scale != 1.0:
+        if self._needs_scale():
             self.c.restoreState()
         self.c.showPage()
         self._apply_scale()
@@ -993,7 +1008,7 @@ class Techo:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Gera um techō A5 ou A6 para imprimir.")
+    parser = argparse.ArgumentParser(description="Gera um techō B6, A5 ou A6 para imprimir.")
     parser.add_argument("year", nargs="?", type=int, default=YEAR, help="Ano (padrão: 2027)")
     parser.add_argument(
         "--nome",

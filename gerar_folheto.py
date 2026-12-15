@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera um folheto A5 ou A6 (frente e verso) para imprimir e anexar ao techō."""
+"""Gera um folheto B6, A5 ou A6 (frente e verso) para imprimir e anexar ao techō."""
 
 from __future__ import annotations
 
@@ -246,7 +246,7 @@ class Folheto(Techo):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Gera o folheto A5 ou A6 do techō.")
+    parser = argparse.ArgumentParser(description="Gera o folheto B6, A5 ou A6 do techō.")
     add_paper_size_argument(parser)
     parser.add_argument("-o", "--output", type=Path, help="Caminho do PDF de saída")
     args = parser.parse_args()
