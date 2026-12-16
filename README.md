@@ -16,7 +16,7 @@ O arquivo pronto (padrão) é **[techo-2027-B6.pdf](techo-2027-B6.pdf)** — B6 
 
 1. Capa (nome personalizável; padrão **Techō**)
 2. Visão do ano — **1 página**, 3 meses por linha
-3. Horário semanal — **uma semana em duas páginas**: dias à esquerda (com Água, Exercício e Estudo) e malha quadriculada à direita
+3. Horário semanal — **uma semana em duas páginas**: dias à esquerda (ícones de hábitos) e malha quadriculada à direita
 4. **365 dias** / **páginas de check-off** — um círculo por dia; triângulo nos marcos 50, 100, 150, 200, 250, 300 e 350
 5. Diário — horas **1, 2, 3 … 23, 00**. Na capa, o lema em três linhas: **Work hard.** / **Dream big.** / **Never give up.**
 6. 10 páginas de notas em malha quadriculada
