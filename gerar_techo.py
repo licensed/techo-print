@@ -567,12 +567,13 @@ class Techo:
         self.c.drawCentredString(cx, 12.2 * mm, "日々是好日")
         self.new_page()
 
-    def year_overview(self) -> None:
+    def year_overview(self, year: int | None = None) -> None:
         """Uma página: 3 meses por linha, 12 meses no ano."""
+        year = self.year if year is None else year
         self.paint_paper(MONTH_PASTELS[5])
         self.c.setFillColor(INK)
         self.c.setFont("Serif-Bold", 12)
-        self.c.drawString(LEFT, PAGE_H - TOP - 4.2 * mm, str(self.year))
+        self.c.drawString(LEFT, PAGE_H - TOP - 4.2 * mm, str(year))
         self.c.setFillColor(INK_SOFT)
         self.c.setFont("Serif-Italic", 6.5)
         self.c.drawRightString(PAGE_W - RIGHT, PAGE_H - TOP - 3.8 * mm, "janeiro — dezembro")
@@ -600,162 +601,205 @@ class Techo:
             self.mini_calendar(
                 x + 0.4 * mm,
                 y_top - 4.6 * mm,
-                self.year,
+                year,
                 month,
                 size=cal_size,
                 compact=True,
             )
         self.new_page()
 
-    def draw_icon_glass(self, cx: float, cy: float, size: float, color: Color) -> None:
-        s = size
-        self.c.setStrokeColor(color)
-        self.c.setLineWidth(0.35)
-        p = self.c.beginPath()
-        p.moveTo(cx - 0.38 * s, cy + 0.42 * s)
-        p.lineTo(cx + 0.38 * s, cy + 0.42 * s)
-        p.lineTo(cx + 0.26 * s, cy - 0.45 * s)
-        p.lineTo(cx - 0.26 * s, cy - 0.45 * s)
-        p.close()
-        self.c.drawPath(p, stroke=1, fill=0)
-        self.c.line(cx - 0.22 * s, cy + 0.05 * s, cx + 0.22 * s, cy + 0.05 * s)
-
-    def draw_icon_dumbbell(self, cx: float, cy: float, size: float, color: Color) -> None:
-        s = size
-        self.c.setStrokeColor(color)
-        self.c.setFillColor(color)
-        self.c.setLineWidth(0.55)
-        self.c.line(cx - 0.38 * s, cy, cx + 0.38 * s, cy)
-        self.c.setLineWidth(0.35)
-        self.c.roundRect(cx - 0.58 * s, cy - 0.28 * s, 0.2 * s, 0.56 * s, 0.3, fill=0, stroke=1)
-        self.c.roundRect(cx + 0.38 * s, cy - 0.28 * s, 0.2 * s, 0.56 * s, 0.3, fill=0, stroke=1)
-        self.c.circle(cx - 0.38 * s, cy, 0.16 * s, stroke=1, fill=0)
-        self.c.circle(cx + 0.38 * s, cy, 0.16 * s, stroke=1, fill=0)
-
-    def draw_icon_book(self, cx: float, cy: float, size: float, color: Color) -> None:
-        s = size
-        self.c.setStrokeColor(color)
-        self.c.setLineWidth(0.35)
-        p = self.c.beginPath()
-        p.moveTo(cx, cy - 0.38 * s)
-        p.lineTo(cx - 0.46 * s, cy - 0.18 * s)
-        p.lineTo(cx - 0.46 * s, cy + 0.4 * s)
-        p.lineTo(cx, cy + 0.2 * s)
-        p.lineTo(cx + 0.46 * s, cy + 0.4 * s)
-        p.lineTo(cx + 0.46 * s, cy - 0.18 * s)
-        p.close()
-        self.c.drawPath(p, stroke=1, fill=0)
-        self.c.line(cx, cy - 0.38 * s, cx, cy + 0.2 * s)
-
-    def weekly_spread(self, week: list[date], week_index: int, total: int) -> None:
-        in_year = [d for d in week if d.year == self.year]
-        primary = in_year[0] if in_year else week[0]
-        month = primary.month - 1
-        self.weekly_left(week, week_index, total, month)
-        self.weekly_right(week, month)
-
-    def weekly_left(
-        self,
-        week: list[date],
-        week_index: int,
-        total: int,
-        month: int,
-    ) -> None:
+    def monthly_page(self, month: int) -> None:
+        """Uma folha mensal: calendário + prioridades, tarefas e datas importantes."""
         accent = MONTH_PASTELS[month]
         self.paint_paper(accent)
         self.draw_tabs(month)
         content_right = PAGE_W - RIGHT
-        month_label = MONTHS_PT[month]
+        content_w = content_right - LEFT
 
         self.c.setFillColor(INK)
-        self.c.setFont("Serif-Bold", 11)
-        self.c.drawString(LEFT, PAGE_H - TOP - 4.0 * mm, f"{month + 1}")
-        self.c.setFont("Sans", 6.5)
-        self.c.setFillColor(INK_SOFT)
-        self.c.drawString(LEFT + 7.2 * mm, PAGE_H - TOP - 3.6 * mm, month_label.upper())
-        self.c.setFont("JP", 6)
-        self.c.drawString(LEFT + 7.2 * mm, PAGE_H - TOP - 7.0 * mm, f"{MONTHS_JP[month]}  ·  {self.year}")
+        self.c.setFont("Sans", 7)
+        self.c.drawString(LEFT, PAGE_H - TOP - 3.8 * mm, str(self.year))
+        self.c.setFont("Sans-Bold", 8)
+        self.c.drawRightString(content_right, PAGE_H - TOP - 3.8 * mm, MONTHS_PT[month].upper())
+
+        header_y = PAGE_H - TOP - 5.6 * mm
+        self.c.setStrokeColor(INK)
+        self.c.setLineWidth(0.5)
+        self.c.line(LEFT, header_y, content_right, header_y)
+
+        cal_top = header_y
+        notes_h = 46.5 * mm
+        cal_bot = BOTTOM + notes_h
+        cols = 7
+        rows = 6
+        cell_w = content_w / cols
+        cell_h = (cal_top - cal_bot) / rows
+
+        weeks = month_weeks(self.year, month + 1)
+        while len(weeks) < rows:
+            weeks.append([None] * cols)
+
+        self.c.setStrokeColor(INK)
+        self.c.setLineWidth(0.4)
+        self.c.rect(LEFT, cal_bot, content_w, cal_top - cal_bot, fill=0, stroke=1)
+        for col in range(1, cols):
+            x = LEFT + col * cell_w
+            self.c.setStrokeColor(RULE)
+            self.c.setLineWidth(0.28)
+            self.c.line(x, cal_bot, x, cal_top)
+        for row in range(1, rows):
+            y = cal_top - row * cell_h
+            self.c.setStrokeColor(INK)
+            self.c.setLineWidth(0.4)
+            self.c.line(LEFT, y, content_right, y)
+
+        for r, week in enumerate(weeks[:rows]):
+            for col, day in enumerate(week):
+                if not day:
+                    continue
+                x = LEFT + col * cell_w
+                y_top = cal_top - r * cell_h
+                is_sun = col == 0
+                self.c.setFillColor(SUNDAY_RED if is_sun else INK)
+                self.c.setFont("Sans", 5.2)
+                self.c.drawRightString(x + cell_w - 0.9 * mm, y_top - 3.2 * mm, f"{day:02d}")
+
+        # bloco de notas embaixo, no espírito da referência
+        notes_top = cal_bot - 2.4 * mm
+        mid_gap = 2.8 * mm
+        left_w = content_w * 0.48
+        right_x = LEFT + left_w + mid_gap
+        right_w = content_right - right_x
+        line_h = 3.85 * mm
+
         self.c.setFillColor(INK)
         self.c.setFont("Sans-Bold", 6)
-        self.c.drawRightString(content_right, PAGE_H - TOP - 3.6 * mm, f"{week_index + 1}ª SEMANA")
-        self.c.setFillColor(INK_FAINT)
-        self.c.setFont("Sans", 5)
-        self.c.drawRightString(content_right, PAGE_H - TOP - 7.0 * mm, f"{week_index + 1} / {total}")
+        self.c.drawString(LEFT, notes_top - 0.2 * mm, "Prioridades")
+        prio_lines = 4
+        prio_top = notes_top - 1.1 * mm
+        self.c.setStrokeColor(RULE)
+        self.c.setLineWidth(0.28)
+        for i in range(1, prio_lines + 1):
+            y = prio_top - i * line_h
+            self.c.line(LEFT, y, LEFT + left_w, y)
 
-        header_bottom = PAGE_H - TOP - 9.0 * mm
-        self.c.setStrokeColor(hex_color(accent, 0.9))
-        self.c.setLineWidth(0.45)
-        self.c.line(LEFT, header_bottom, content_right, header_bottom)
+        dates_top = prio_top - prio_lines * line_h - 3.4 * mm
+        self.c.setFillColor(INK)
+        self.c.setFont("Sans-Bold", 6)
+        self.c.drawString(LEFT, dates_top - 0.2 * mm, "Datas importantes")
+        dates_line_top = dates_top - 1.1 * mm
+        n_date_lines = max(3, int((dates_line_top - BOTTOM - 0.4 * mm) / line_h))
+        gutter = LEFT + 7.2 * mm
+        self.c.setStrokeColor(RULE)
+        self.c.setLineWidth(0.28)
+        for i in range(1, n_date_lines + 1):
+            y = dates_line_top - i * line_h
+            self.c.line(LEFT, y, LEFT + left_w, y)
+        self.c.line(gutter, dates_line_top - n_date_lines * line_h, gutter, dates_line_top - 0.4 * mm)
 
-        band_top = header_bottom - 0.6 * mm
-        band_bot = BOTTOM
-        row_h = (band_top - band_bot) / 7
-        label_w = 21.2 * mm
-        habits = [
-            self.draw_icon_glass,
-            self.draw_icon_dumbbell,
-            self.draw_icon_book,
-        ]
-
-        for i, d in enumerate(week):
-            y_top = band_top - i * row_h
-            y_bot = y_top - row_h
-            is_sun = d.weekday() == 6
-            ink = SUNDAY_RED if is_sun else INK
-            color = ink if d.year == self.year else INK_FAINT
-
-            if is_sun:
-                self.c.setFillColor(hex_color(accent, 0.16))
-                self.c.rect(LEFT, y_bot, content_right - LEFT, row_h, fill=1, stroke=0)
-
-            self.c.setFillColor(color)
-            self.c.setFont("Serif-Bold", 11)
-            self.c.drawString(LEFT + 0.5 * mm, y_top - 5.0 * mm, str(d.day))
-            self.c.setFont("JP", 5.4)
-            self.c.drawString(LEFT + 0.5 * mm, y_top - 8.4 * mm, WEEKDAYS_JP_MON[i])
-            self.c.setFont("Sans", 4.5)
-            self.c.drawString(LEFT + 4.6 * mm, y_top - 8.2 * mm, WEEKDAYS_MON_SHORT[i])
-
-            span = label_w - 1.6 * mm
-            for j, icon in enumerate(habits):
-                hx = LEFT + 0.8 * mm + (j + 0.5) * (span / 3)
-                cy_dot = y_bot + 5.4 * mm
-                self.c.setStrokeColor(color)
-                self.c.setLineWidth(0.4)
-                self.c.circle(hx, cy_dot, 1.05 * mm, stroke=1, fill=0)
-                icon(hx, cy_dot - 3.35 * mm, 2.55 * mm, color)
-
-            grid_x = LEFT + label_w
-            self.draw_graph(
-                grid_x,
-                y_bot + 0.15 * mm,
-                content_right - grid_x,
-                row_h - 0.35 * mm,
-                step=3.15 * mm,
-                accent=accent,
-            )
-
-            self.c.setStrokeColor(RULE)
-            self.c.setLineWidth(0.35)
-            self.c.line(LEFT, y_bot, content_right, y_bot)
-            self.c.setStrokeColor(hex_color(accent, 0.55))
-            self.c.setLineWidth(0.3)
-            self.c.line(LEFT + label_w, y_bot, LEFT + label_w, y_top)
+        self.c.setFillColor(INK)
+        self.c.setFont("Sans-Bold", 6)
+        self.c.drawString(right_x, notes_top - 0.2 * mm, "Tarefas")
+        task_top = notes_top - 1.1 * mm
+        n_task = max(4, int((task_top - BOTTOM - 0.4 * mm) / line_h))
+        task_gutter = right_x + 4.4 * mm
+        self.c.setStrokeColor(RULE)
+        self.c.setLineWidth(0.28)
+        for i in range(1, n_task + 1):
+            y = task_top - i * line_h
+            self.c.line(right_x, y, right_x + right_w, y)
+        self.c.line(task_gutter, task_top - n_task * line_h, task_gutter, task_top - 0.4 * mm)
 
         self.new_page()
 
-    def weekly_right(self, week: list[date], month: int) -> None:
+    def habit_tracker_page(self, month: int) -> None:
+        """Uma folha de hábitos ao fim de cada mês, com círculos para os dias."""
         accent = MONTH_PASTELS[month]
         self.paint_paper(accent)
         self.draw_tabs(month)
-        self.draw_graph(
-            LEFT,
-            BOTTOM,
-            PAGE_W - RIGHT - LEFT,
-            PAGE_H - TOP - BOTTOM,
-            step=3.4 * mm,
-            accent=accent,
+        content_right = PAGE_W - RIGHT
+        content_w = content_right - LEFT
+        n_days = calendar.monthrange(self.year, month + 1)[1]
+
+        title = "HÁBITOS"
+        self.c.setFillColor(INK)
+        self.c.setFont("Sans", 11)
+        title_w = self.c.stringWidth(title, "Sans", 11)
+        tracking = 1.15 * mm
+        total_w = title_w + tracking * (len(title) - 1)
+        tx = (LEFT + content_right) / 2 - total_w / 2
+        for ch in title:
+            self.c.drawString(tx, PAGE_H - TOP - 4.8 * mm, ch)
+            tx += self.c.stringWidth(ch, "Sans", 11) + tracking
+
+        self.c.setFillColor(INK_SOFT)
+        self.c.setFont("Sans", 5.4)
+        month_label = f"MÊS DE {MONTHS_PT[month].upper()}  ·  {self.year}"
+        self.c.drawCentredString(
+            (LEFT + content_right) / 2,
+            PAGE_H - TOP - 9.2 * mm,
+            month_label,
         )
+
+        n_habits = 5
+        circ_cols = 11
+        circ_slots = 33
+        block_top = PAGE_H - TOP - 11.4 * mm
+        block_bot = BOTTOM
+        block_h = (block_top - block_bot) / n_habits
+        circ_pitch = 3.7 * mm
+        circ_r = 1.55 * mm
+        grid_w = circ_cols * circ_pitch
+        grid_x0 = content_right - grid_w + circ_pitch / 2
+
+        for slot in range(n_habits):
+            y_top = block_top - slot * block_h
+            y_bot = y_top - block_h
+            self.c.setFillColor(INK)
+            self.c.setFont("Sans-Bold", 5.4)
+            self.c.drawString(LEFT, y_top - 3.4 * mm, "Hábito:")
+            self.c.setStrokeColor(RULE)
+            self.c.setLineWidth(0.28)
+            label_right = grid_x0 - circ_pitch * 0.85
+            self.c.line(LEFT, y_top - 8.2 * mm, max(LEFT + 28 * mm, label_right), y_top - 8.2 * mm)
+
+            for n in range(1, circ_slots + 1):
+                idx = n - 1
+                col = idx % circ_cols
+                row = idx // circ_cols
+                cx = grid_x0 + col * circ_pitch
+                cy = y_top - 4.0 * mm - row * (circ_pitch + 0.2 * mm)
+                self.c.setStrokeColor(INK_SOFT)
+                self.c.setLineWidth(0.35)
+                self.c.circle(cx, cy, circ_r, stroke=1, fill=0)
+                if n > n_days:
+                    continue
+                day_date = date(self.year, month + 1, n)
+                is_sun = day_date.weekday() == 6
+                self.c.setStrokeColor(SUNDAY_RED if is_sun else INK_SOFT)
+                self.c.circle(cx, cy, circ_r, stroke=1, fill=0)
+                self.c.setFillColor(SUNDAY_RED if is_sun else INK)
+                self.c.setFont("Sans", 3.5)
+                self.c.drawCentredString(cx, cy - 1.1 * mm, str(n))
+
+            meta_y = y_bot + 1.15 * mm
+            self.c.setStrokeColor(INK_SOFT)
+            self.c.setLineWidth(0.4)
+            self.c.line(LEFT, meta_y - 0.9 * mm, content_right, meta_y - 0.9 * mm)
+            self.c.setFillColor(INK)
+            self.c.setFont("Sans-Bold", 5)
+            self.c.drawString(LEFT, meta_y, "Meta:")
+            self.c.drawString(LEFT + content_w * 0.48, meta_y, "Recompensa:")
+            self.c.setStrokeColor(RULE)
+            self.c.setLineWidth(0.28)
+            self.c.line(LEFT + 9.2 * mm, meta_y - 0.35 * mm, LEFT + content_w * 0.45, meta_y - 0.35 * mm)
+            self.c.line(
+                LEFT + content_w * 0.48 + 18.6 * mm,
+                meta_y - 0.35 * mm,
+                content_right,
+                meta_y - 0.35 * mm,
+            )
+
         self.new_page()
 
     def checkoff_365(self) -> None:
@@ -930,15 +974,18 @@ class Techo:
     def build(self) -> None:
         self.cover()
         self.year_overview()
-        weeks = weeks_of_year(self.year)
-        for i, week in enumerate(weeks):
-            self.weekly_spread(week, i, len(weeks))
+        for month in range(12):
+            self.monthly_page(month)
         self.checkoff_365()
         current = date(self.year, 1, 1)
         end = date(self.year, 12, 31)
         while current <= end:
             self.daily_page(current)
-            current += timedelta(days=1)
+            nxt = current + timedelta(days=1)
+            if nxt > end or nxt.month != current.month:
+                self.habit_tracker_page(current.month - 1)
+            current = nxt
+        self.year_overview(self.year + 1)
         for i in range(10):
             self.graph_page(i, last=(i == 9))
         self.save()
