@@ -692,9 +692,9 @@ class Techo:
         row_h = (band_top - band_bot) / 7
         label_w = 21.2 * mm
         habits = [
-            ("Água", self.draw_icon_glass),
-            ("Exercício", self.draw_icon_dumbbell),
-            ("Estudo", self.draw_icon_book),
+            self.draw_icon_glass,
+            self.draw_icon_dumbbell,
+            self.draw_icon_book,
         ]
 
         for i, d in enumerate(week):
@@ -717,16 +717,13 @@ class Techo:
             self.c.drawString(LEFT + 4.6 * mm, y_top - 8.2 * mm, WEEKDAYS_MON_SHORT[i])
 
             span = label_w - 1.6 * mm
-            for j, (name, icon) in enumerate(habits):
+            for j, icon in enumerate(habits):
                 hx = LEFT + 0.8 * mm + (j + 0.5) * (span / 3)
-                cy_dot = y_bot + 6.6 * mm
+                cy_dot = y_bot + 5.4 * mm
                 self.c.setStrokeColor(color)
                 self.c.setLineWidth(0.4)
                 self.c.circle(hx, cy_dot, 1.05 * mm, stroke=1, fill=0)
                 icon(hx, cy_dot - 3.35 * mm, 2.55 * mm, color)
-                self.c.setFillColor(color)
-                self.c.setFont("Sans", 2.9)
-                self.c.drawCentredString(hx, y_bot + 0.55 * mm, name)
 
             grid_x = LEFT + label_w
             self.draw_graph(
