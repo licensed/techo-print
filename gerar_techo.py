@@ -627,13 +627,19 @@ class Techo:
         self.c.setLineWidth(0.5)
         self.c.line(LEFT, header_y, content_right, header_y)
 
-        cal_top = header_y
+        wd_h = 3.6 * mm
+        cal_top = header_y - wd_h
         notes_h = 46.5 * mm
         cal_bot = BOTTOM + notes_h
         cols = 7
         rows = 6
         cell_w = content_w / cols
         cell_h = (cal_top - cal_bot) / rows
+
+        for i, wd in enumerate(WEEKDAYS_PT_SUN):
+            self.c.setFillColor(SUNDAY_RED if i == 0 else INK_SOFT)
+            self.c.setFont("Sans-Bold", 4.4)
+            self.c.drawCentredString(LEFT + (i + 0.5) * cell_w, header_y - 2.7 * mm, wd)
 
         weeks = month_weeks(self.year, month + 1)
         while len(weeks) < rows:
